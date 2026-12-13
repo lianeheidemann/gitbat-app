@@ -16,7 +16,9 @@ import '../../core/models/video_info.dart';
 import '../../core/ffmpeg/ffmpeg_service.dart';
 import '../../core/services/output_service.dart';
 import '../../core/ui/app_bar_title.dart';
+import 'widgets/loop_repeat_slider.dart';
 import 'widgets/source_file_card.dart';
+import '../../core/ui/file_name_dialog.dart';
 import '../../core/ui/saved_dialog.dart';
 import '../../core/ui/theme_mode_button.dart';
 import '../../core/services/animated_webp_source.dart';
@@ -66,6 +68,17 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
   /// Porcentagem da resolução original — 100% por padrão, então nenhum
   /// arquivo sai menor que o original sem a pessoa arrastar o slider.
   int _resolutionPercent = 100;
+
+  /// Quantas vezes a animação toca no MP4 — só para GIF/WebP → MP4 (ver
+  /// [_showsRepeat]). 1 é o arquivo como ele é.
+  int _repeat = minQuickConvertRepeat;
+
+  /// A régua "Repetições" só faz sentido saindo de uma animação (GIF/WebP)
+  /// para vídeo: GIF e WebP de saída já repetem sozinhos, e um MP4 de origem
+  /// não é uma animação em loop.
+  bool get _showsRepeat =>
+      _selected == QuickConvertFormat.mp4 &&
+      (_sourceExtension == 'gif' || _sourceExtension == 'webp');
 
   @override
   void initState() {
@@ -204,6 +217,7 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
         // arquivo anterior não devia sobreviver silenciosamente para o
         // próximo.
         _resolutionPercent = 100;
+        _repeat = minQuickConvertRepeat;
       });
       _loadThumbnail(video);
     } on FfmpegException catch (e) {
@@ -316,6 +330,14 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
                   ),
               ],
             ),
+            if (video != null && _showsRepeat) ...[
+              const SizedBox(height: 24),
+              LoopRepeatSlider(
+                repeat: _repeat,
+                loopSeconds: video.durationSeconds,
+                onChanged: (value) => setState(() => _repeat = value),
+              ),
+            ],
             const SizedBox(height: 32),
             FilledButton.icon(
               // O `video == null` é redundante hoje (sem arquivo não dá para
@@ -331,6 +353,7 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
                       builder: (_) => _QuickConvertDialog(
                         video: video,
                         format: _selected!,
+                        repeat: _showsRepeat ? _repeat : 1,
                         targetWidth: ConversionSettings.dimensionsForPercent(
                           video,
                           _resolutionPercent,
@@ -538,10 +561,14 @@ class _QuickConvertDialog extends StatefulWidget {
     required this.video,
     required this.format,
     required this.targetWidth,
+    this.repeat = 1,
   });
 
   final VideoInfo video;
   final QuickConvertFormat format;
+
+  /// Quantas vezes a animação toca no MP4 (régua "Repetições").
+  final int repeat;
 
   /// Já calculado a partir do slider de resolução da tela anterior — este
   /// popup só executa a conversão, não decide o tamanho.
@@ -598,6 +625,7 @@ class _QuickConvertDialogState extends State<_QuickConvertDialog> {
         // Só pesa no MP4 de um GIF/WebP com transparência: a mesma cor de
         // fundo que as telas de edição usam por padrão.
         background: EditorDefaults.background,
+        repeat: widget.repeat,
         onProgress: (value) {
           if (mounted) {
             setState(() => _progress = intermediate ? 0.5 + value / 2 : value);
@@ -642,6 +670,11 @@ class _QuickConvertDialogState extends State<_QuickConvertDialog> {
   }
 
   Future<void> _save() async {
+    final fileName = await askFileName(
+      context,
+      extension: widget.format.extension,
+    );
+    if (fileName == null || !mounted) return;
     setState(() {
       _saving = true;
       _saveError = null;
@@ -650,6 +683,7 @@ class _QuickConvertDialogState extends State<_QuickConvertDialog> {
       await _output.saveToGallery(
         _file!,
         asVideo: !widget.format.isAnimatedImage,
+        fileName: fileName,
       );
       if (!mounted) return;
       setState(() {

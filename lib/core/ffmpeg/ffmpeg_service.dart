@@ -591,12 +591,15 @@ class FfmpegService {
   ///
   /// MP4: linha de comando própria ([quickConvertVideoArgs]) — só limita a
   /// largura (nunca amplia) e codifica o áudio quando existir. As áreas
-  /// transparentes de um GIF ou WebP saem com [background].
+  /// transparentes de um GIF ou WebP saem com [background]. [repeat] é
+  /// quantas vezes a animação toca no MP4 (1 = uma vez só, como o arquivo
+  /// original); só vale para o MP4 — GIF/WebP já repetem sozinhos.
   Future<File> quickConvert({
     required VideoInfo video,
     required QuickConvertFormat format,
     required int targetWidth,
     Color background = const Color(0xFFFFFFFF),
+    int repeat = 1,
     void Function(double progress)? onProgress,
   }) async {
     if (format.isAnimatedImage) {
@@ -622,7 +625,9 @@ class FfmpegService {
     final outputPath =
         '${dir.path}/${format.extension}_$stamp.${format.extension}';
     final width = targetWidth;
-    final totalMs = video.durationSeconds * 1000;
+    final plays = clampQuickConvertRepeat(repeat);
+    // Com repetições o FFmpeg relata o tempo do arquivo inteiro, já somado.
+    final totalMs = video.durationSeconds * 1000 * plays;
 
     try {
       await _run(
@@ -632,6 +637,7 @@ class FfmpegService {
           width: width,
           outputPath: outputPath,
           background: background,
+          repeat: plays,
         ),
         onTimeMs: (ms) => onProgress?.call(_ratio(ms, totalMs)),
         step: tr(
@@ -674,6 +680,13 @@ class FfmpegService {
   ///  - GIF e WebP ([_hasAlphaSource]) achatados sobre [background]: o
   ///    H.264 não tem alfa, e o que fica por baixo de um pixel transparente
   ///    (quase sempre preto) aparecia como fundo e como borda suja.
+  ///
+  /// [repeat] > 1 põe `-stream_loop <repeat - 1>` **antes** do `-i` (é uma
+  /// opção de entrada): o FFmpeg relê o arquivo do começo essa quantidade de
+  /// vezes, e o MP4 sai com a animação tocando [repeat] vezes seguidas. Vale
+  /// tanto para o `.gif` quanto para o `.mov` intermediário do WebP
+  /// animado. (Se algum dia o demuxer de GIF não aceitar voltar ao começo,
+  /// a alternativa é o filtro `loop=loop=<repeat - 1>:size=<quadros>`.)
   @visibleForTesting
   List<String> quickConvertVideoArgs({
     required VideoInfo video,
@@ -681,7 +694,9 @@ class FfmpegService {
     required int width,
     required String outputPath,
     Color background = const Color(0xFFFFFFFF),
+    int repeat = 1,
   }) {
+    final plays = clampQuickConvertRepeat(repeat);
     final height = video.width <= 0
         ? evenAtLeast2(width)
         : evenAtLeast2(width * video.height / video.width);
@@ -693,6 +708,7 @@ class FfmpegService {
         'scale=$width:$height:flags=lanczos+accurate_rnd+full_chroma_int';
     return [
       '-y',
+      if (plays > 1) ...['-stream_loop', '${plays - 1}'],
       '-i',
       video.path,
       if (_hasAlphaSource(video)) ...[
@@ -1052,6 +1068,30 @@ class FfmpegService {
   /// Onde fica a paleta temporária do GIF de [outputPath].
   static String collagePalettePath(String outputPath) =>
       '$outputPath.paleta.png';
+
+  /// Converte o PNG [inputPng] num WebP parado em [outputPath] — a
+  /// exportação em WebP de "Editar SVG" (ver [stillWebpArgs]).
+  Future<File> encodeStillWebp({
+    required String inputPng,
+    required String outputPath,
+  }) async {
+    _cancelled = false;
+    try {
+      await _run(
+        stillWebpArgs(inputPng: inputPng, outputPath: outputPath),
+        step: tr('codificação do WebP', 'WebP encoding'),
+      );
+    } finally {
+      _activeSessionId = null;
+    }
+    final output = File(outputPath);
+    if (!output.existsSync() || output.lengthSync() == 0) {
+      throw FfmpegException(
+        tr('O arquivo saiu vazio.', 'The file came out empty.'),
+      );
+    }
+    return output;
+  }
 
   /// `true` depois de [cancel] — quem escreve quadros para o FFmpeg (ver
   /// [rawRgbaToMov]) consulta para parar na hora.
