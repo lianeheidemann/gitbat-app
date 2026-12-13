@@ -31,4 +31,26 @@ void main() {
     // Já com a marca: usa o próprio arquivo.
     expect((await OutputService.brandedCopy(branded)).path, branded.path);
   });
+
+  test('cópia com o nome escolhido pela pessoa', () async {
+    final dir = await Directory.systemTemp.createTemp('saida_');
+    addTearDown(() => dir.delete(recursive: true));
+    final original = await File('${dir.path}/moldura_1.png').writeAsString('x');
+
+    final named = await OutputService.brandedCopy(
+      original,
+      fileName: 'Férias 2026.png',
+    );
+
+    expect(named.uri.pathSegments.last, 'Férias 2026.png');
+    expect(await named.readAsString(), 'x');
+    expect(await original.exists(), isTrue);
+    // Mesmo um arquivo que já tem a marca ganha o nome escolhido.
+    final branded = await OutputService.brandedCopy(original);
+    final renamed = await OutputService.brandedCopy(
+      branded,
+      fileName: 'capa.png',
+    );
+    expect(renamed.uri.pathSegments.last, 'capa.png');
+  });
 }

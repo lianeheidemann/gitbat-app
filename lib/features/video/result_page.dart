@@ -7,6 +7,7 @@ import '../../core/models/video_info.dart';
 import '../../core/ffmpeg/ffmpeg_service.dart';
 import '../../core/services/output_service.dart';
 import '../../core/ui/app_message.dart';
+import '../../core/ui/file_name_dialog.dart';
 import '../../core/ui/saved_dialog.dart';
 import '../../app/theme.dart';
 import '../../app/app_palette.dart';
@@ -37,11 +38,17 @@ class _ResultPageState extends State<ResultPage> {
   bool _saved = false;
 
   Future<void> _save() async {
+    final fileName = await askFileName(
+      context,
+      extension: widget.result.format.extension,
+    );
+    if (fileName == null || !mounted) return;
     setState(() => _saving = true);
     try {
       await _output.saveToGallery(
         widget.result.file,
         asVideo: widget.result.format.isVideo,
+        fileName: fileName,
       );
       if (!mounted) return;
       setState(() {
