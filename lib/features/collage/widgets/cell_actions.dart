@@ -25,11 +25,16 @@ import 'panels/collage_panel_actions.dart';
 /// vários rebuilds e releem as configurações a cada um — a de ajuste de cor
 /// mostra o resultado da régua enquanto o dedo ainda está na tela.
 
+///
+/// "Trocar com…" não abre folha: chama [onStartSwap], e a tela entra no modo
+/// de troca, em que se toca no espaço de destino direto na prévia (ver
+/// `CollageSwapBar`).
 void openCollageCellMenu(
   int index,
   BuildContext context, {
   required CollageSettings Function() settings,
   required CollagePanelActions actions,
+  required ValueChanged<int> onStartSwap,
 }) {
   final cell = settings().cells[index];
   final canRemoveSlot =
@@ -108,18 +113,16 @@ void openCollageCellMenu(
                   );
                 },
               ),
-              if (settings().cells.where((c) => c.hasPhoto).length > 1)
+              // Qualquer outro espaço serve de destino, inclusive um vazio:
+              // é assim que a foto muda de lado numa montagem de uma foto só.
+              if (settings().cells.length > 1)
                 ListTile(
+                  key: const ValueKey('collageSwapWith'),
                   leading: const Icon(Icons.swap_horiz_rounded),
                   title: Text(tr('Trocar com…', 'Swap with…')),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
-                    openSwapPicker(
-                      index,
-                      context,
-                      settings: settings,
-                      actions: actions,
-                    );
+                    onStartSwap(index);
                   },
                 ),
               ListTile(
@@ -306,65 +309,6 @@ Future<void> pickPhotoForCell(
       tr('Não foi possível abrir esta foto.', 'Could not open this photo.'),
     );
   }
-}
-
-void openSwapPicker(
-  int index,
-  BuildContext context, {
-  required CollageSettings Function() settings,
-  required CollagePanelActions actions,
-}) {
-  showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (sheetContext) => SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        // Uma montagem com muitas células (grade livre até 9) pode ter
-        // miniaturas demais para caber na altura da folha sem rolar.
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tr('Trocar com qual foto?', 'Swap with which photo?'),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (var i = 0; i < settings().cells.length; i++)
-                    if (i != index && settings().cells[i].hasPhoto)
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.of(sheetContext).pop();
-                          actions.update(settings().swappingCells(index, i));
-                        },
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: SizedBox(
-                            width: 62,
-                            height: 62,
-                            child: Image.file(
-                              File(settings().cells[i].photoPath!),
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                      ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 /// Folha de ajuste de cor: uma fileira de bolinhas (uma por ajuste, como

@@ -113,6 +113,9 @@ FFmpeg — the app has **no internet permission**.
   **Pincel** (brush, in the photo's "..." menu) — the drawing follows the
   photo through crop, zoom, rotation and swaps; still photos also get
   **Transparência**, animated ones keep the drawing on every frame
+- **Trocar com…** (in the "..." menu) — tap any other area right on the
+  preview, empty ones included, or its thumbnail in the bar below, to swap;
+  one undo step
 - Stickers (bundled or imported, in folders) and text with imported fonts
 - Animated export (GIF or WebP) when any photo is animated, with frames
   decoded only at the size each area needs

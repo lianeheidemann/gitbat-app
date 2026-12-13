@@ -42,6 +42,7 @@ import '../../core/ui/export_progress_dialog.dart';
 import 'widgets/cell_actions.dart';
 import '../../core/ui/font_picker_sheet.dart';
 import 'widgets/panels/collage_panel_actions.dart';
+import 'widgets/swap_bar.dart';
 import 'widgets/panels/aspect_panel.dart';
 import 'widgets/panels/background_panel.dart';
 import 'widgets/panels/border_panel.dart';
@@ -183,6 +184,33 @@ class _CollagePageState extends State<CollagePage> {
   /// Foto tocada na prévia (alças de girar/redimensionar e o "..."). Só uma
   /// por vez; tocar em outra troca, tocar fora das fotos solta.
   int? _selectedPhotoCell;
+
+  /// Modo "Trocar com…": o espaço cuja foto vai mudar de lugar. Enquanto não
+  /// é `null`, cada outro espaço da prévia (inclusive os vazios) vira um alvo
+  /// de toque e a [CollageSwapBar] fica no lugar das abas.
+  int? _swapSource;
+
+  /// [_swapSource] só enquanto ainda aponta para um espaço que existe.
+  int? get _validSwapSource {
+    final source = _swapSource;
+    return source != null && source < _settings.cells.length ? source : null;
+  }
+
+  void _startSwap(int index) => setState(() {
+    _swapSource = index;
+    _selectedPhotoCell = null;
+  });
+
+  void _cancelSwap() => setState(() => _swapSource = null);
+
+  /// Troca o conteúdo da origem com [target] — com foto ou vazio. Um passo
+  /// de desfazer, como qualquer outra edição.
+  void _finishSwap(int target) {
+    final source = _validSwapSource;
+    if (source == null || source == target) return;
+    _swapSource = null;
+    _update(_settings.swappingCells(source, target));
+  }
 
   /// Divisor sendo arrastado agora na aba "Áreas", para destacar as fotos
   /// que ele está redimensionando.
@@ -331,6 +359,7 @@ class _CollagePageState extends State<CollagePage> {
       // Espaço tirado ou layout trocado: os índices mudam de foto.
       if (settings.cells.length != _settings.cells.length) {
         _selectedPhotoCell = null;
+        _swapSource = null;
       }
       if (settings.cells.length == _settings.cells.length - 1) {
         _shiftAreaIndicesAfterRemoval(_settings.cells, settings.cells);
@@ -376,6 +405,7 @@ class _CollagePageState extends State<CollagePage> {
     if (previous == null) return;
     setState(() {
       _settings = previous;
+      _swapSource = null;
       _dropSelectionIfGone();
     });
   }
@@ -385,6 +415,7 @@ class _CollagePageState extends State<CollagePage> {
     if (next == null) return;
     setState(() {
       _settings = next;
+      _swapSource = null;
       _dropSelectionIfGone();
     });
   }
@@ -470,7 +501,10 @@ class _CollagePageState extends State<CollagePage> {
                 // Toque fora das fotos solta a selecionada — as fotos têm
                 // o próprio toque e ganham a disputa quando o dedo cai nelas.
                 behavior: HitTestBehavior.opaque,
-                onTap: _selectedPhotoCell == null
+                // No modo de troca, tocar fora da montagem desiste dela.
+                onTap: _validSwapSource != null
+                    ? _cancelSwap
+                    : _selectedPhotoCell == null
                     ? null
                     : () => setState(() => _selectedPhotoCell = null),
                 child: PreviewAreaBackground(
@@ -482,19 +516,28 @@ class _CollagePageState extends State<CollagePage> {
                 ),
               ),
             ),
-            ?toolbar,
-            // Recolher o painel pela alça não é fechar: a aba continua
-            // aberta, então sticker e texto seguem selecionáveis e móveis na
-            // prévia enquanto os controles deles estão fora da tela.
-            EditorTabsFooter(
-              sections: _sections,
-              activeIndex: _activeTab?.index,
-              onSelected: (index) => setState(
-                () => _activeTab = index == null
-                    ? null
-                    : _CollageTab.values[index],
+            if (_validSwapSource case final source?)
+              CollageSwapBar(
+                cells: _settings.cells,
+                source: source,
+                onPick: _finishSwap,
+                onCancel: _cancelSwap,
+              )
+            else ...[
+              ?toolbar,
+              // Recolher o painel pela alça não é fechar: a aba continua
+              // aberta, então sticker e texto seguem selecionáveis e móveis
+              // na prévia enquanto os controles deles estão fora da tela.
+              EditorTabsFooter(
+                sections: _sections,
+                activeIndex: _activeTab?.index,
+                onSelected: (index) => setState(
+                  () => _activeTab = index == null
+                      ? null
+                      : _CollageTab.values[index],
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -718,6 +761,7 @@ class _CollagePageState extends State<CollagePage> {
                                     context,
                                     settings: () => _settings,
                                     actions: _panelActions,
+                                    onStartSwap: _startSwap,
                                   ),
                                 ),
                               ),
@@ -739,12 +783,92 @@ class _CollagePageState extends State<CollagePage> {
                 // o zIndex de quem está selecionado — ver o porquê no doc de
                 // `CollageOverlayView`.
                 ..._selectedHandlesWidgets(size),
+                // Por cima de tudo: durante a troca nada mais responde ao
+                // toque (nem arrastar a foto, nem o "...", nem o "+").
+                ..._swapTargets(geometry),
               ],
             );
           },
         ),
       ),
     );
+  }
+
+  /// Alvos do modo "Trocar com…", um por espaço, nos mesmos retângulos da
+  /// prévia. A origem fica marcada ("Esta foto") e não responde; os outros,
+  /// com foto ou vazios, ganham um véu com o ícone de troca e trocam ao
+  /// toque.
+  List<Widget> _swapTargets(CollageGeometry geometry) {
+    final source = _validSwapSource;
+    if (source == null) return const [];
+    final scheme = Theme.of(context).colorScheme;
+    return [
+      for (var i = 0; i < geometry.cellRects.length; i++)
+        Positioned.fromRect(
+          key: ValueKey('collageSwapTarget_$i'),
+          rect: geometry.cellRects[i],
+          child: i == source
+              ? IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: scheme.primary, width: 3),
+                    ),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Container(
+                        margin: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.primary,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          tr('Esta foto', 'This photo'),
+                          style: TextStyle(
+                            color: scheme.onPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              : GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _finishSwap(i),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.18),
+                      border: Border.all(
+                        color: scheme.primary.withValues(alpha: 0.8),
+                        width: 2,
+                      ),
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: scheme.primary,
+                          shape: BoxShape.circle,
+                          boxShadow: const [
+                            BoxShadow(color: Color(0x40000000), blurRadius: 3),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.swap_horiz_rounded,
+                          color: scheme.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+    ];
   }
 
   /// Botões "+" do layout "Personalizada": um no meio de cada lado de cada

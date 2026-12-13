@@ -1709,4 +1709,79 @@ void main() {
     );
     expect(log, contains('FIM: relatório visto'));
   });
+  group('"Trocar com…": toque direto na prévia', () {
+    List<CollageCellSettings> cells(WidgetTester tester) => tester
+        .widgetList<CollageCellView>(find.byType(CollageCellView))
+        .map((v) => v.cell)
+        .toList();
+
+    Future<void> startSwap(WidgetTester tester, List<PhotoInfo> list) async {
+      tester.view.physicalSize = const Size(900, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: CollagePage(photos: list)));
+      await tester.pumpAndSettle();
+      await _selectFirstPhoto(tester);
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('collageSwapWith')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('collageSwapWith')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('com uma foto, tocar no espaço vazio move a foto para lá', (
+      tester,
+    ) async {
+      await startSwap(tester, [photos.first]);
+
+      // Alvos na prévia e a faixa no lugar das abas; a origem não é alvo
+      // de toque nem aparece na faixa.
+      expect(find.byKey(const ValueKey('collageSwapBar')), findsOneWidget);
+      expect(find.byKey(const ValueKey('collageSwapTarget_1')), findsOneWidget);
+      expect(find.text('Esta foto'), findsOneWidget);
+      expect(find.byKey(const ValueKey('collageSwapThumb_0')), findsNothing);
+      expect(find.byKey(const ValueKey('collageSwapThumb_1')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('collageSwapTarget_1')));
+      await tester.pumpAndSettle();
+
+      expect(cells(tester)[0].hasPhoto, isFalse);
+      expect(cells(tester)[1].photoPath, photos.first.path);
+      expect(find.byKey(const ValueKey('collageSwapBar')), findsNothing);
+
+      // Um passo de desfazer volta a foto para o lugar.
+      await tester.tap(find.byTooltip('Desfazer'));
+      await tester.pumpAndSettle();
+      expect(cells(tester)[0].photoPath, photos.first.path);
+      expect(cells(tester)[1].hasPhoto, isFalse);
+    });
+
+    testWidgets('a miniatura da faixa também troca', (tester) async {
+      await startSwap(tester, photos);
+      await tester.tap(find.byKey(const ValueKey('collageSwapThumb_1')));
+      await tester.pumpAndSettle();
+      expect(cells(tester)[0].photoPath, photos[1].path);
+      expect(cells(tester)[1].photoPath, photos[0].path);
+    });
+
+    testWidgets('tocar na própria origem não faz nada; Cancelar sai', (
+      tester,
+    ) async {
+      await startSwap(tester, photos);
+      await tester.tap(
+        find.byKey(const ValueKey('collageSwapTarget_0')),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(cells(tester)[0].photoPath, photos[0].path);
+      expect(find.byKey(const ValueKey('collageSwapBar')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('collageSwapCancel')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('collageSwapBar')), findsNothing);
+      expect(find.byKey(const ValueKey('collageSwapTarget_1')), findsNothing);
+      expect(cells(tester)[0].photoPath, photos[0].path);
+      expect(cells(tester)[1].photoPath, photos[1].path);
+    });
+  });
 }
