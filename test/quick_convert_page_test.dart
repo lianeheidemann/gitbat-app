@@ -1,8 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gitbat/core/models/video_info.dart';
+import 'package:gitbat/core/services/animation_transparency.dart';
 import 'package:gitbat/features/quick_convert/quick_convert_page.dart';
 import 'package:gitbat/features/quick_convert/widgets/source_file_card.dart';
+
+import 'helpers/animated_gif.dart';
 
 const _gif = VideoInfo(
   path: '/tmp/anim.gif',
@@ -28,9 +33,15 @@ const _mp4 = VideoInfo(
   codec: 'h264',
 );
 
-Future<void> _pumpPage(WidgetTester tester, {VideoInfo? video}) async {
+Future<void> _pumpPage(
+  WidgetTester tester, {
+  VideoInfo? video,
+  AnimationStructure? structure,
+}) async {
   await tester.pumpWidget(
-    MaterialApp(home: QuickConvertPage(initialVideo: video)),
+    MaterialApp(
+      home: QuickConvertPage(initialVideo: video, initialStructure: structure),
+    ),
   );
 }
 
@@ -185,6 +196,108 @@ void main() {
       await tester.tap(find.widgetWithText(ChoiceChip, 'GIF'));
       await tester.pump();
       expect(repeat, findsNothing);
+    });
+  });
+  group('fundo e borda (GIF/WebP transparente)', () {
+    const transparent = AnimationStructure(
+      hasTransparency: true,
+      shortestFrameMs: 40,
+    );
+    final preview = find.byKey(const ValueKey('decorationPreview'));
+    final margin = find.byKey(const ValueKey('decorationMarginSlider'));
+    final transparentSwitch = find.byKey(
+      const ValueKey('transparentBackgroundSwitch'),
+    );
+    final colorRow = find.byKey(const ValueKey('backgroundColorRow'));
+    late VideoInfo gif;
+
+    setUpAll(() async {
+      // Um GIF de verdade no disco: a prévia é um `Image.file` dele.
+      final dir = await Directory.systemTemp.createTemp('decoration_');
+      final path = '${dir.path}/anim.gif';
+      await writeAnimatedGif(
+        path,
+        frames: 2,
+        delayCentiseconds: 4,
+        transparentIndex: 3,
+      );
+      gif = VideoInfo(
+        path: path,
+        fileName: 'anim.gif',
+        rawWidth: 480,
+        rawHeight: 270,
+        durationSeconds: 2.5,
+        frameRate: 15,
+        bitrateBps: 0,
+        fileSizeBytes: 500000,
+        codec: 'gif',
+      );
+    });
+
+    void tallView(WidgetTester tester) {
+      tester.view.physicalSize = const Size(900, 3200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    testWidgets('não aparece para origem sem transparência', (tester) async {
+      tallView(tester);
+      await _pumpPage(
+        tester,
+        video: gif,
+        structure: const AnimationStructure(hasTransparency: false),
+      );
+      expect(find.text('Fundo e borda'), findsNothing);
+      expect(preview, findsNothing);
+    });
+
+    testWidgets('aparece com prévia, interruptor, margem e borda', (
+      tester,
+    ) async {
+      tallView(tester);
+      await _pumpPage(tester, video: gif, structure: transparent);
+
+      expect(find.text('Fundo e borda'), findsOneWidget);
+      expect(preview, findsOneWidget);
+      expect(transparentSwitch, findsOneWidget);
+      expect(margin, findsOneWidget);
+      // Começa transparente: a cor só aparece ao desligar o interruptor.
+      expect(colorRow, findsNothing);
+
+      await tester.tap(
+        find.descendant(of: transparentSwitch, matching: find.byType(Switch)),
+      );
+      await tester.pump();
+      expect(colorRow, findsOneWidget);
+    });
+
+    testWidgets('no MP4 não há "Transparente": só a cor', (tester) async {
+      tallView(tester);
+      await _pumpPage(tester, video: gif, structure: transparent);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'MP4'));
+      await tester.pump();
+      expect(transparentSwitch, findsNothing);
+      expect(colorRow, findsOneWidget);
+
+      // Voltar para um formato com transparência devolve o interruptor, e a
+      // escolha "Transparente" não se perdeu no caminho.
+      await tester.tap(find.widgetWithText(ChoiceChip, 'WebP animado'));
+      await tester.pump();
+      expect(transparentSwitch, findsOneWidget);
+      expect(colorRow, findsNothing);
+    });
+
+    testWidgets('a margem aumenta o tamanho final mostrado', (tester) async {
+      tallView(tester);
+      await _pumpPage(tester, video: gif, structure: transparent);
+      expect(find.text('100% · 480×270 px'), findsOneWidget);
+
+      await tester.drag(margin, const Offset(3000, 0));
+      await tester.pump();
+      expect(find.text('30%'), findsOneWidget);
+      // 30% do menor lado (270) = 81 px de cada lado.
+      expect(find.text('100% · 642×432 px'), findsOneWidget);
     });
   });
 }

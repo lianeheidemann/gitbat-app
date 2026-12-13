@@ -4,11 +4,30 @@ import 'dart:typed_data';
 /// GIF animado mínimo, montado à mão: [frames] quadros de 40x40, cada um de
 /// uma cor da tabela global, com [delayCentiseconds] de atraso por quadro.
 /// Escrever os bytes na mão evita depender de qualquer encoder no teste.
+///
+/// Com [transparentIndex], cada quadro marca essa cor da tabela (0 a 3) como
+/// transparente no *Graphic Control Extension*.
 Future<void> writeAnimatedGif(
   String path, {
   required int frames,
   required int delayCentiseconds,
+  int? transparentIndex,
 }) async {
+  await File(path).writeAsBytes(
+    animatedGifBytes(
+      frames: frames,
+      delayCentiseconds: delayCentiseconds,
+      transparentIndex: transparentIndex,
+    ),
+  );
+}
+
+/// Os bytes de [writeAnimatedGif], sem gravar em disco.
+Uint8List animatedGifBytes({
+  required int frames,
+  required int delayCentiseconds,
+  int? transparentIndex,
+}) {
   final bytes = BytesBuilder();
   void byte(int value) => bytes.addByte(value);
   void short(int value) {
@@ -41,9 +60,10 @@ Future<void> writeAnimatedGif(
   byte(0);
 
   for (var i = 0; i < frames; i++) {
-    bytes.add([0x21, 0xF9, 0x04, 0x00]); // controle gráfico
+    // Controle gráfico: o bit 0 das flags liga a cor transparente.
+    bytes.add([0x21, 0xF9, 0x04, transparentIndex == null ? 0x00 : 0x01]);
     short(delayCentiseconds);
-    bytes.add([0x00, 0x00]);
+    bytes.add([transparentIndex ?? 0x00, 0x00]);
 
     byte(0x2C); // descritor de imagem
     short(0);
@@ -91,5 +111,5 @@ Future<void> writeAnimatedGif(
   }
 
   byte(0x3B); // fim do GIF
-  await File(path).writeAsBytes(bytes.toBytes());
+  return bytes.toBytes();
 }

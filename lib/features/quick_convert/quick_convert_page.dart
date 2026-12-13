@@ -9,13 +9,18 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
+import '../../core/models/animation_decoration.dart';
 import '../../core/models/conversion_settings.dart';
 import '../../core/models/quick_convert_format.dart';
 import '../../core/models/size_estimate.dart';
 import '../../core/models/video_info.dart';
 import '../../core/ffmpeg/ffmpeg_service.dart';
+import '../../core/services/animation_transparency.dart';
 import '../../core/services/output_service.dart';
 import '../../core/ui/app_bar_title.dart';
+import '../../core/ui/frame/frame_color_row.dart';
+import 'widgets/decoration_panel.dart';
+import 'widgets/decoration_preview.dart';
 import 'widgets/loop_repeat_slider.dart';
 import 'widgets/source_file_card.dart';
 import '../../core/ui/file_name_dialog.dart';
@@ -39,12 +44,17 @@ import '../../core/services/animated_webp_source.dart';
 const quickConvertSourceExtensions = ['mp4', 'gif', 'webp'];
 
 class QuickConvertPage extends StatefulWidget {
-  const QuickConvertPage({super.key, this.initialVideo});
+  const QuickConvertPage({super.key, this.initialVideo, this.initialStructure});
 
   /// Só para teste: o estado com arquivo depende de um `probe()` de verdade,
   /// que não roda em `flutter test`. Em produção a tela sempre nasce vazia.
   @visibleForTesting
   final VideoInfo? initialVideo;
+
+  /// Só para teste, junto de [initialVideo]: o que `_pickFile` leria do
+  /// cabeçalho do arquivo (transparência e quadro mais curto).
+  @visibleForTesting
+  final AnimationStructure? initialStructure;
 
   @override
   State<QuickConvertPage> createState() => _QuickConvertPageState();
@@ -80,10 +90,33 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
       _selected == QuickConvertFormat.mp4 &&
       (_sourceExtension == 'gif' || _sourceExtension == 'webp');
 
+  /// Cabeçalho do GIF/WebP escolhido (`null` para MP4 ou se não deu para
+  /// ler): diz se há transparência e qual o quadro mais curto do GIF.
+  AnimationStructure? _structure;
+
+  /// A seção "Fundo e borda" só aparece para GIF/WebP com transparência:
+  /// num arquivo opaco a cor de fundo não teria onde aparecer.
+  bool get _sourceHasAlpha => _structure?.hasTransparency ?? false;
+
+  /// Fundo, margem e borda — começa neutro (nada muda na conversão) e volta
+  /// ao padrão a cada arquivo novo. A cor inicial é a mesma que o MP4 já
+  /// usava para achatar a transparência.
+  late AnimationDecoration _decoration = _initialDecoration();
+
+  /// Envolve a prévia: o conta-gotas da folha de cor amostra dela.
+  final _previewKey = GlobalKey();
+
+  static AnimationDecoration _initialDecoration() =>
+      AnimationDecoration(backgroundColor: EditorDefaults.background);
+
+  /// GIF e WebP guardam transparência; o MP4 não (lá só existe a cor).
+  bool get _outputSupportsAlpha => _selected != QuickConvertFormat.mp4;
+
   @override
   void initState() {
     super.initState();
     _video = widget.initialVideo;
+    _structure = widget.initialStructure;
   }
 
   /// Extensões de imagem que podem ser estáticas ou animadas — só para elas
@@ -202,6 +235,12 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
           (await isAnimatedWebp(path)
               ? await probeAnimatedWebp(path, _ffmpeg)
               : await _ffmpeg.probe(path));
+      // Só o cabeçalho (sem decodificar quadros): decide se a seção "Fundo e
+      // borda" aparece. MP4 não tem transparência para ler.
+      final extension = path.split('.').last.toLowerCase();
+      final structure = extension == 'gif' || extension == 'webp'
+          ? await readAnimationStructure(path)
+          : null;
       if (!mounted) return;
 
       setState(() {
@@ -218,6 +257,8 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
         // próximo.
         _resolutionPercent = 100;
         _repeat = minQuickConvertRepeat;
+        _structure = structure;
+        _decoration = _initialDecoration();
       });
       _loadThumbnail(video);
     } on FfmpegException catch (e) {
@@ -338,6 +379,10 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
                 onChanged: (value) => setState(() => _repeat = value),
               ),
             ],
+            if (video != null && _sourceHasAlpha) ...[
+              const SizedBox(height: 28),
+              _decorationSection(video),
+            ],
             const SizedBox(height: 32),
             FilledButton.icon(
               // O `video == null` é redundante hoje (sem arquivo não dá para
@@ -354,6 +399,12 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
                         video: video,
                         format: _selected!,
                         repeat: _showsRepeat ? _repeat : 1,
+                        decoration: _sourceHasAlpha
+                            ? _decoration.forOutput(
+                                supportsAlpha: _outputSupportsAlpha,
+                              )
+                            : null,
+                        shortestFrameMs: _structure?.shortestFrameMs,
                         targetWidth: ConversionSettings.dimensionsForPercent(
                           video,
                           _resolutionPercent,
@@ -375,10 +426,13 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
   /// nitidez.
   Widget _resolutionSection(VideoInfo video) {
     final theme = Theme.of(context);
-    final (width, height) = ConversionSettings.dimensionsForPercent(
-      video,
-      _resolutionPercent,
-    );
+    final (contentWidth, contentHeight) =
+        ConversionSettings.dimensionsForPercent(video, _resolutionPercent);
+    // Com margem, o arquivo final cresce em volta da animação: o rótulo
+    // mostra o tamanho que vai sair, não só o da animação.
+    final (width, height) = _sourceHasAlpha
+        ? _decoration.canvasSize(contentWidth, contentHeight)
+        : (contentWidth, contentHeight);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,6 +466,71 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
               setState(() => _resolutionPercent = value.round()),
         ),
       ],
+    );
+  }
+
+  /// Prévia ao vivo e controles de fundo, margem e borda — só para GIF/WebP
+  /// com transparência ([_sourceHasAlpha]).
+  Widget _decorationSection(VideoInfo video) {
+    // A prévia mostra como o arquivo vai sair: no MP4, "Transparente" já
+    // aparece na cor escolhida.
+    final shown = _decoration.forOutput(supportsAlpha: _outputSupportsAlpha);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RepaintBoundary(
+          key: _previewKey,
+          child: DecorationPreview(
+            file: File(video.path),
+            contentWidth: video.width,
+            contentHeight: video.height,
+            decoration: shown,
+          ),
+        ),
+        const SizedBox(height: 16),
+        DecorationPanel(
+          decoration: shown,
+          outputSupportsAlpha: _outputSupportsAlpha,
+          onChanged: (value) => setState(() {
+            // No MP4 o interruptor de transparência não aparece: guarda o
+            // resto sem apagar a escolha feita para GIF/WebP.
+            _decoration = _outputSupportsAlpha
+                ? value
+                : value.copyWith(
+                    transparentBackground: _decoration.transparentBackground,
+                  );
+          }),
+          onPickBackgroundColor: () => _pickColor(
+            title: tr('Cor do fundo', 'Background color'),
+            selected: _decoration.backgroundColor,
+            onSelected: (color) =>
+                _decoration = _decoration.copyWith(backgroundColor: color),
+          ),
+          onPickBorderColor: () => _pickColor(
+            title: tr('Cor da borda', 'Border color'),
+            selected: _decoration.border.color,
+            onSelected: (color) => _decoration = _decoration.copyWith(
+              border: _decoration.border.copyWith(color: color),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _pickColor({
+    required String title,
+    required Color selected,
+    required void Function(Color color) onSelected,
+  }) {
+    showFrameColorPicker(
+      context: context,
+      title: title,
+      selectedColor: selected,
+      onSelected: (color) => setState(() => onSelected(color)),
+      // Esta tela não tem desfazer.
+      onFirstChange: () {},
+      previewImageBuilder: () => renderPreviewImage(context, _previewKey),
     );
   }
 }
@@ -562,10 +681,20 @@ class _QuickConvertDialog extends StatefulWidget {
     required this.format,
     required this.targetWidth,
     this.repeat = 1,
+    this.decoration,
+    this.shortestFrameMs,
   });
 
   final VideoInfo video;
   final QuickConvertFormat format;
+
+  /// Fundo, margem e borda, já ajustados ao formato de saída
+  /// ([AnimationDecoration.forOutput]) — `null` para origem sem
+  /// transparência.
+  final AnimationDecoration? decoration;
+
+  /// Quadro mais curto do GIF, para a taxa fixa do intermediário decorado.
+  final int? shortestFrameMs;
 
   /// Quantas vezes a animação toca no MP4 (régua "Repetições").
   final int repeat;
@@ -606,25 +735,51 @@ class _QuickConvertDialogState extends State<_QuickConvertDialog> {
       // agora, e não ao escolher o arquivo.
       // A barra é dividida: primeira metade para preparar os quadros,
       // segunda para a conversão em si.
-      final intermediate = needsWebpIntermediate(widget.video);
-      final video = intermediate
-          ? await probeAnimatedWebp(
-              widget.video.path,
-              _ffmpeg,
-              maxWidth: widget.targetWidth,
-              onProgress: (value) {
-                if (mounted) setState(() => _progress = value / 2);
-              },
-            )
-          : widget.video;
+      final decoration = widget.decoration;
+      // Fundo, margem ou borda: cada quadro é pintado no Flutter antes do
+      // FFmpeg (ver `animation_decoration_painter.dart`), para GIF e WebP.
+      final decorate =
+          decoration != null &&
+          decoration.needsComposition(
+            outputSupportsAlpha: widget.format.isAnimatedImage,
+          );
+      final intermediate = decorate || needsWebpIntermediate(widget.video);
+      void halfProgress(double value) {
+        if (mounted) setState(() => _progress = value / 2);
+      }
+
+      final VideoInfo video;
+      if (decorate) {
+        video = await buildAnimationIntermediate(
+          widget.video.path,
+          _ffmpeg,
+          codecLabel: widget.video.codec,
+          maxWidth: widget.targetWidth,
+          sourceWidth: widget.video.width,
+          shortestFrameMs: widget.shortestFrameMs,
+          decoration: decoration,
+          onProgress: halfProgress,
+        );
+      } else if (intermediate) {
+        video = await probeAnimatedWebp(
+          widget.video.path,
+          _ffmpeg,
+          maxWidth: widget.targetWidth,
+          onProgress: halfProgress,
+        );
+      } else {
+        video = widget.video;
+      }
       if (!mounted || _cancelling) return;
       final file = await _ffmpeg.quickConvert(
         video: video,
         format: widget.format,
-        targetWidth: widget.targetWidth,
-        // Só pesa no MP4 de um GIF/WebP com transparência: a mesma cor de
-        // fundo que as telas de edição usam por padrão.
-        background: EditorDefaults.background,
+        // Decorado, o intermediário já sai no tamanho final (animação mais a
+        // margem): é ele que manda na largura.
+        targetWidth: decorate ? video.width : widget.targetWidth,
+        // Só pesa no MP4 de um GIF/WebP com transparência: a cor escolhida
+        // em "Fundo e borda" (por padrão a mesma das telas de edição).
+        background: decoration?.backgroundColor ?? EditorDefaults.background,
         repeat: widget.repeat,
         onProgress: (value) {
           if (mounted) {

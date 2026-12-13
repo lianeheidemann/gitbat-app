@@ -122,10 +122,16 @@ FFmpeg — the app has **no internet permission**.
 - Video, GIF or animated WebP → GIF, WebP or MP4, with a resolution slider
 - GIF/WebP → MP4: a **Repetições** slider (1–20) sets how many times the
   animation plays in the video, showing the final duration
+- GIF/WebP with a transparent background: a **Fundo e borda** section with a
+  live preview — keep the background transparent or pick a color (MP4 only
+  offers the color), add a margin around the animation (0–30% of its shorter
+  side) and the same border as the other editors (thin/medium/thick, color,
+  thickness and rounded corners). Each frame is painted in Dart before
+  FFmpeg, so the preview and the file share the same geometry
 - Animated WebPs open instantly; conversion shows progress from the start
   and can be cancelled at any time
 - MP4 is encoded with an explicit bitrate and BT.709 color, and transparent
-  areas of a GIF/WebP come out in the background color. H.264 stores color
+  areas of a GIF/WebP come out in the chosen background color. H.264 stores color
   at half resolution (4:2:0), so thin colored text is a little softer than
   in WebP or GIF — prefer those for crisp README graphics
 

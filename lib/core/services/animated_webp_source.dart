@@ -6,7 +6,9 @@ import 'dart:ui' as ui;
 import 'package:path_provider/path_provider.dart';
 
 import '../ffmpeg/ffmpeg_service.dart';
+import '../models/animation_decoration.dart';
 import '../models/video_info.dart';
+import '../painting/animation_decoration_painter.dart';
 
 /// WebP animado como origem de "Converter formato".
 ///
@@ -121,10 +123,37 @@ Future<VideoInfo> probeAnimatedWebp(
   FfmpegService ffmpeg, {
   int? maxWidth,
   void Function(double progress)? onProgress,
+}) => buildAnimationIntermediate(
+  path,
+  ffmpeg,
+  codecLabel: 'webp',
+  maxWidth: maxWidth,
+  onProgress: onProgress,
+);
+
+/// O mesmo `.mov` de [probeAnimatedWebp], para um WebP **ou GIF** animado,
+/// com a [decoration] opcional ("Fundo e borda" de "Converter formato")
+/// pintada em cada quadro antes de ir para o FFmpeg
+/// ([composeDecoratedFrameRgba]) — o `.mov` sai então no tamanho do quadro
+/// decorado ([AnimationDecoration.canvasSize]).
+///
+/// [codecLabel] (`webp`/`gif`) vai no [VideoInfo] devolvido, para o resto
+/// da conversão continuar sabendo que a origem pode ter transparência.
+/// [sourceWidth] e [shortestFrameMs] valem quando o cabeçalho não é de WebP
+/// (no GIF vêm de `animation_transparency.dart`).
+Future<VideoInfo> buildAnimationIntermediate(
+  String path,
+  FfmpegService ffmpeg, {
+  required String codecLabel,
+  int? maxWidth,
+  int? sourceWidth,
+  int? shortestFrameMs,
+  AnimationDecoration? decoration,
+  void Function(double progress)? onProgress,
 }) async {
   final temp = await getTemporaryDirectory();
   final dir = await Directory(
-    '${temp.path}/webp_${DateTime.now().millisecondsSinceEpoch}',
+    '${temp.path}/${codecLabel}_${DateTime.now().millisecondsSinceEpoch}',
   ).create(recursive: true);
   final bytes = await File(path).readAsBytes();
 
@@ -139,9 +168,10 @@ Future<VideoInfo> probeAnimatedWebp(
   final double fps;
   int? decodeWidth;
   final info = parseAnimatedWebp(bytes);
-  if (maxWidth != null && info != null && maxWidth < info.width) {
+  final fullWidth = info?.width ?? sourceWidth;
+  if (maxWidth != null && fullWidth != null && maxWidth < fullWidth) {
     // Par, que o H.264 e o redimensionamento do FFmpeg preferem.
-    decodeWidth = (maxWidth ~/ 2 * 2).clamp(2, info.width);
+    decodeWidth = (maxWidth ~/ 2 * 2).clamp(2, fullWidth);
   }
   Future<ui.Codec> openCodec() =>
       ui.instantiateImageCodec(bytes, targetWidth: decodeWidth);
@@ -153,13 +183,17 @@ Future<VideoInfo> probeAnimatedWebp(
       width = first.image.width;
       height = first.image.height;
       fps = webpIntermediateFps(
-        info?.shortestFrameMs ?? webpFrameMs(first.duration),
+        info?.shortestFrameMs ?? shortestFrameMs ?? webpFrameMs(first.duration),
       );
       first.image.dispose();
     } finally {
       codec.dispose();
     }
   }
+
+  // Com decoração o quadro cresce pela margem; sem ela, fica igual.
+  final (outWidth, outHeight) =
+      decoration?.canvasSize(width, height) ?? (width, height);
 
   Future<void> writeFrames(IOSink sink) async {
     final codec = await openCodec();
@@ -174,11 +208,21 @@ Future<VideoInfo> probeAnimatedWebp(
         final frame = await codec.getNextFrame();
         // Cru (sem codificar PNG no Flutter, que era o lento), com alfa
         // "reto", que é o que o FFmpeg espera em rgba.
-        final data = await frame.image.toByteData(
-          format: ui.ImageByteFormat.rawStraightRgba,
-        );
+        final Uint8List pixels;
+        if (decoration == null) {
+          final data = await frame.image.toByteData(
+            format: ui.ImageByteFormat.rawStraightRgba,
+          );
+          pixels = data!.buffer.asUint8List();
+        } else {
+          pixels = await composeDecoratedFrameRgba(
+            frame.image,
+            decoration,
+            width: outWidth,
+            height: outHeight,
+          );
+        }
         frame.image.dispose();
-        final pixels = data!.buffer.asUint8List();
         final frameMs = webpFrameMs(frame.duration);
         final copies = webpFrameCopies(
           startMs: elapsedMs,
@@ -201,8 +245,8 @@ Future<VideoInfo> probeAnimatedWebp(
 
   final movPath = '${dir.path}/origem.mov';
   await ffmpeg.rawRgbaToMov(
-    width: width,
-    height: height,
+    width: outWidth,
+    height: outHeight,
     fps: fps,
     outputPath: movPath,
     scratchDir: dir.path,
@@ -220,7 +264,7 @@ Future<VideoInfo> probeAnimatedWebp(
     frameRate: probed.frameRate,
     bitrateBps: probed.bitrateBps,
     fileSizeBytes: original.lengthSync(),
-    codec: 'webp',
+    codec: codecLabel,
     rotationDegrees: probed.rotationDegrees,
   );
 }
