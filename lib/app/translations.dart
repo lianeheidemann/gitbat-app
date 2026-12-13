@@ -28,6 +28,10 @@ const Map<String, String> modelTranslations = {
   'Grade 3x3': 'Grid 3x3',
   'Grade livre': 'Free grid',
   'Personalizada': 'Custom',
+  // SvgExportFormat
+  'Vetor, edita em qualquer tamanho': 'Vector, scales to any size',
+  'Imagem, com transparência': 'Image, with transparency',
+  'Imagem, arquivo menor': 'Image, smaller file',
   // CollageExportFormat / Size / DurationRule
   'Imagem parada': 'Still image',
   'Animado, compatível com tudo': 'Animated, works everywhere',
