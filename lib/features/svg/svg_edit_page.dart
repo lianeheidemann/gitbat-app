@@ -18,7 +18,12 @@ import '../../core/models/output_transform.dart';
 import 'models/svg_edit_settings.dart';
 import 'models/svg_info.dart';
 import '../../core/services/output_service.dart';
+import 'models/svg_export_options.dart';
+import 'services/svg_raster_export.dart';
 import 'services/svg_sticker_art.dart';
+import 'widgets/svg_export_sheet.dart';
+import '../../core/ffmpeg/ffmpeg_service.dart';
+import '../../core/ui/file_name_dialog.dart';
 import 'services/svg_xml_editor.dart';
 import '../../core/ui/app_bar_title.dart';
 import '../../core/ui/app_message.dart';
@@ -582,14 +587,7 @@ class _SvgEditPageState extends State<SvgEditPage> {
   /// preset por cima — mesma ordem de `svg_xml_editor.dart`'s
   /// `applyFilterSvg`, para a prévia nunca divergir do arquivo exportado.
   Widget _withColorAndOpacity(Widget content) {
-    if (_settings.adjustments.hasAdjustments) {
-      content = ColorFiltered(
-        colorFilter: _settings.adjustments.filter,
-        child: content,
-      );
-    }
-    final filter = _settings.previewColorFilter;
-    if (filter != null) {
+    for (final filter in _settings.contentColorFilters) {
       content = ColorFiltered(colorFilter: filter, child: content);
     }
     if (_settings.opacity < 1) {
@@ -1119,39 +1117,118 @@ class _SvgEditPageState extends State<SvgEditPage> {
     );
   }
 
-  String _suggestedFileName() {
-    final base = widget.svg.path.split(Platform.pathSeparator).last;
-    final withoutExt = base.toLowerCase().endsWith('.svg')
-        ? base.substring(0, base.length - 4)
-        : base;
-    return '${OutputService.filePrefix}${withoutExt}_editado.svg';
+  /// Tamanho do resultado em unidades de exibição — o recorte (guardado no
+  /// espaço do SVG original) ou o SVG inteiro, com largura e altura trocadas
+  /// num giro de 90°/270°. Base dos tamanhos 1x/2x/4x/8x do PNG/WebP.
+  (double, double) get _resultSize {
+    final crop = _settings.crop;
+    final w = crop?.width.toDouble() ?? widget.svg.width;
+    final h = crop?.height.toDouble() ?? widget.svg.height;
+    return _settings.rotationQuarterTurns.isOdd ? (h, w) : (w, h);
   }
 
+  /// Última escolha da folha "Salvar como", para ela já abrir marcada.
+  SvgExportOptions _lastExport = const SvgExportOptions(
+    format: SvgExportFormat.svg,
+  );
+
+  /// Salvar: formato (e tamanho) → nome do arquivo → arquivo. O SVG vai para
+  /// a pasta escolhida no seletor do sistema (a galeria não aceita SVG); PNG
+  /// e WebP vão para a galeria, como em "Editar imagem".
   Future<void> _save() async {
+    final (baseWidth, baseHeight) = _resultSize;
+    final options = await showSvgExportSheet(
+      context,
+      baseWidth: baseWidth,
+      baseHeight: baseHeight,
+      initial: _lastExport,
+    );
+    if (options == null || !mounted) return;
+    _lastExport = options;
+    final fileName = await askFileName(
+      context,
+      extension: options.format.extension,
+    );
+    if (fileName == null || !mounted) return;
+
     setState(() => _saving = true);
     try {
-      final xml = await _buildEditedSvg();
-      final uri = await FilePicker.saveFile(
-        fileName: _suggestedFileName(),
-        bytes: Uint8List.fromList(utf8.encode(xml)),
-        mimeType: 'image/svg+xml',
-        dialogTitle: tr('Salvar SVG editado', 'Save edited SVG'),
-        type: FileType.custom,
-        allowedExtensions: ['svg'],
-      );
-      if (!mounted) return;
-      if (uri != null) {
-        await showSavedDialog(context, tr('SVG salvo.', 'SVG saved.'));
+      if (options.format.isRaster) {
+        await _saveRaster(options, fileName);
+      } else {
+        await _saveSvg(fileName);
       }
     } on SvgEditException catch (e) {
       if (!mounted) return;
       _message(e.message);
+    } on OutputException catch (e) {
+      if (!mounted) return;
+      _message(e.message);
+    } on FfmpegException catch (e) {
+      if (!mounted) return;
+      _message(e.message);
     } catch (_) {
       if (!mounted) return;
-      _message(tr('Não foi possível salvar o SVG.', 'Could not save the SVG.'));
+      _message(
+        options.format.isRaster
+            ? tr(
+                'Não foi possível gerar a imagem.',
+                'Could not create the image.',
+              )
+            : tr('Não foi possível salvar o SVG.', 'Could not save the SVG.'),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _saveSvg(String fileName) async {
+    final xml = await _buildEditedSvg();
+    final uri = await FilePicker.saveFile(
+      fileName: fileName,
+      bytes: Uint8List.fromList(utf8.encode(xml)),
+      mimeType: 'image/svg+xml',
+      dialogTitle: tr('Salvar SVG editado', 'Save edited SVG'),
+      type: FileType.custom,
+      allowedExtensions: ['svg'],
+    );
+    if (!mounted) return;
+    if (uri != null) {
+      await showSavedDialog(context, tr('SVG salvo.', 'SVG saved.'));
+    }
+  }
+
+  /// PNG ou WebP na galeria — ver `svg_raster_export.dart`.
+  Future<void> _saveRaster(SvgExportOptions options, String fileName) async {
+    final (baseWidth, baseHeight) = _resultSize;
+    final source = await File(widget.svg.path).readAsString();
+    final stickerArt = await loadStickerSvgArt(_settings.stickers);
+    final png = await rasterizeEditedSvg(
+      source: source,
+      info: widget.svg,
+      settings: _settings,
+      baseWidth: baseWidth,
+      baseHeight: baseHeight,
+      scale: options.scale,
+      stickerArt: stickerArt,
+    );
+    final dir = await getTemporaryDirectory();
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final pngFile = File('${dir.path}/svg_editado_$stamp.png');
+    await pngFile.writeAsBytes(png, flush: true);
+    var file = pngFile;
+    if (options.format == SvgExportFormat.webp) {
+      file = await FfmpegService().encodeStillWebp(
+        inputPng: pngFile.path,
+        outputPath: '${dir.path}/svg_editado_$stamp.webp',
+      );
+    }
+    await _output.saveToGallery(file, fileName: fileName);
+    if (!mounted) return;
+    await showSavedDialog(
+      context,
+      tr('Imagem salva na galeria.', 'Image saved to the gallery.'),
+    );
   }
 
   Future<void> _share() async {

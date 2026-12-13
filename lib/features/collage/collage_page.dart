@@ -51,6 +51,7 @@ import 'widgets/panels/text_panel.dart';
 import 'widgets/panels/layout_panel.dart';
 import 'widgets/panels/areas_panel.dart';
 import '../../core/ui/preview_settings_panel.dart';
+import '../../core/ui/file_name_dialog.dart';
 import '../../core/ui/saved_dialog.dart';
 import '../../core/ui/dialog_title.dart';
 import '../../core/ui/edit_history.dart';
@@ -285,8 +286,12 @@ class _CollagePageState extends State<CollagePage> {
   /// escolhidas. Acima de 9 fotos cai na grade livre (até 4x4 = 16 células, o
   /// máximo dela) em vez de sempre na grade 3x3 — que descartava em silêncio
   /// tudo o que passasse da nona foto.
+  ///
+  /// Uma foto só também abre em "Linha" de dois: a foto no primeiro espaço e
+  /// o segundo vazio, pronto para tocar e escolher a próxima
+  /// (`openCollageCellMenu` → `pickPhotoForCell`).
   static CollageLayout _defaultLayoutFor(int count) {
-    if (count <= 2) return CollageLayout.row(count < 2 ? 2 : count);
+    if (count <= 2) return CollageLayout.row(2);
     if (count == 3) return CollageLayout.row(3);
     if (count == 4) return const CollageLayout(kind: CollageLayoutKind.grid2x2);
     if (count <= 6) return const CollageLayout(kind: CollageLayoutKind.grid2x3);
@@ -2147,6 +2152,8 @@ class _CollagePageState extends State<CollagePage> {
   Future<void> _save() async {
     final format = await _askExportFormat();
     if (format == null || !mounted) return;
+    final fileName = await askFileName(context, extension: format.extension);
+    if (fileName == null || !mounted) return;
     setState(() => _saving = true);
     try {
       final file = await _exportWithProgress(format);
@@ -2154,7 +2161,7 @@ class _CollagePageState extends State<CollagePage> {
         if (mounted) _message(tr('Exportação cancelada.', 'Export cancelled.'));
         return;
       }
-      await _output.saveToGallery(file);
+      await _output.saveToGallery(file, fileName: fileName);
       if (!mounted) return;
       await showSavedDialog(
         context,

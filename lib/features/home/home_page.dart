@@ -273,8 +273,11 @@ class _HomePageState extends State<HomePage> {
   /// Abre o seletor de arquivos permitindo escolher várias fotos de uma vez
   /// (`FilePicker.pickFiles` com seleção múltipla, ao contrário de
   /// `_pickPhoto`'s `pickFile` singular) e navega para [CollagePage], onde o
-  /// usuário monta a colagem. Exige pelo menos duas fotos — uma única foto já
-  /// tem sua própria tela dedicada em "Editar imagem".
+  /// usuário monta a colagem. Aceita uma foto só: a montagem abre em
+  /// "Linha" com dois espaços (ver `CollagePage._defaultLayoutFor`), a foto
+  /// no primeiro e o segundo vazio, para tocar e escolher a próxima — o
+  /// layout nunca fica com menos de duas áreas, que o resto da tela
+  /// (divisores da aba "Áreas", troca de layout) pressupõe.
   Future<void> _pickPhotosForCollage() async {
     setState(() {
       _loading = true;
@@ -290,18 +293,8 @@ class _HomePageState extends State<HomePage> {
         ),
       );
 
-      if (picked.length < 2) {
-        if (mounted) {
-          setState(() {
-            _loading = false;
-            _error = picked.isEmpty
-                ? null
-                : tr(
-                    'Escolha pelo menos duas fotos para montar uma colagem.',
-                    'Choose at least two photos to make a collage.',
-                  );
-          });
-        }
+      if (picked.isEmpty) {
+        if (mounted) setState(() => _loading = false);
         return;
       }
 
@@ -323,12 +316,12 @@ class _HomePageState extends State<HomePage> {
       }
       if (!mounted) return;
 
-      if (photos.length < 2) {
+      if (photos.isEmpty) {
         setState(() {
           _loading = false;
           _error = tr(
-            'Escolha pelo menos duas fotos para montar uma colagem.',
-            'Choose at least two photos to make a collage.',
+            'Não foi possível abrir essa foto.',
+            'Could not open this photo.',
           );
         });
         return;

@@ -143,6 +143,26 @@ void main() {
     },
   );
 
+  testWidgets('uma foto só: abre em Linha de dois, com o segundo espaço '
+      'vazio para escolher a próxima', (tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(home: CollagePage(photos: [photos.first])),
+    );
+    await tester.pumpAndSettle();
+
+    final cells = tester
+        .widgetList<CollageCellView>(find.byType(CollageCellView))
+        .map((view) => view.cell)
+        .toList();
+    expect(cells, hasLength(2));
+    expect(cells[0].photoPath, photos.first.path);
+    expect(cells[1].hasPhoto, isFalse);
+  });
+
   testWidgets('trocar de "Grade 3x3" para "Grade livre" mantém 3×3, e a '
       'grade livre vai até 6×6', (tester) async {
     tester.view.physicalSize = const Size(900, 2400);

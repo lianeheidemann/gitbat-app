@@ -27,3 +27,12 @@ enum QuickConvertFormat {
   bool get isAnimatedImage =>
       this == QuickConvertFormat.gif || this == QuickConvertFormat.webp;
 }
+
+/// Faixa da régua "Repetições" de "Converter formato" (GIF/WebP → MP4):
+/// quantas vezes a animação toca no MP4. 1 é o arquivo como ele é.
+const minQuickConvertRepeat = 1;
+const maxQuickConvertRepeat = 20;
+
+/// [repeat] dentro de [minQuickConvertRepeat]..[maxQuickConvertRepeat].
+int clampQuickConvertRepeat(int repeat) =>
+    repeat.clamp(minQuickConvertRepeat, maxQuickConvertRepeat);

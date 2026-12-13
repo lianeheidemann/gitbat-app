@@ -54,6 +54,44 @@ void main() {
     expect(find.text('Configurações'), findsWidgets);
   });
 
+  testWidgets('Salvar: escolhe SVG/PNG/WebP (e o tamanho), depois o nome; '
+      'fechar o nome não salva nada', (tester) async {
+    tester.view.physicalSize = const Size(500, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SvgEditPage(svg: SvgInfo(path: svgPath, width: 120, height: 80)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Salvar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Salvar como'), findsOneWidget);
+    expect(find.text('SVG'), findsOneWidget);
+    expect(find.text('PNG'), findsOneWidget);
+    expect(find.text('WebP'), findsOneWidget);
+    // SVG (o padrão) não tem tamanho a escolher.
+    expect(find.text('Tamanho'), findsNothing);
+
+    await tester.tap(find.text('PNG'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tamanho'), findsOneWidget);
+    expect(find.text('1x · 120×80 px'), findsOneWidget);
+    expect(find.text('8x · 960×640 px'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('svgExportConfirm')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('fileNameDialog')), findsOneWidget);
+    expect(find.text('.png'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('dialogCloseButton')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('fileNameDialog')), findsNothing);
+    expect(find.text('Salvo!'), findsNothing);
+  });
+
   testWidgets('escolher uma borda não some com o desenho', (tester) async {
     tester.view.physicalSize = const Size(500, 900);
     tester.view.devicePixelRatio = 1;

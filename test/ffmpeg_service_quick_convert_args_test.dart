@@ -124,4 +124,60 @@ void main() {
       expect(QuickConvertFormat.mp4.isAnimatedImage, isFalse);
     });
   });
+
+  group('quickConvertVideoArgs — repetições (GIF/WebP → MP4)', () {
+    const gif = VideoInfo(
+      path: '/tmp/anim.gif',
+      fileName: 'anim.gif',
+      rawWidth: 480,
+      rawHeight: 270,
+      durationSeconds: 2,
+      frameRate: 15,
+      bitrateBps: 0,
+      fileSizeBytes: 500000,
+      codec: 'gif',
+    );
+
+    test('1 repetição: sem -stream_loop (o arquivo como ele é)', () {
+      final args = ffmpeg.quickConvertVideoArgs(
+        video: gif,
+        format: QuickConvertFormat.mp4,
+        width: 480,
+        outputPath: '/tmp/saida.mp4',
+      );
+      expect(args, isNot(contains('-stream_loop')));
+    });
+
+    test('N repetições: -stream_loop N-1 antes do -i', () {
+      final args = ffmpeg.quickConvertVideoArgs(
+        video: gif,
+        format: QuickConvertFormat.mp4,
+        width: 480,
+        outputPath: '/tmp/saida.mp4',
+        repeat: 3,
+      );
+      _expectFlagValue(args, '-stream_loop', '2');
+      expect(args.indexOf('-stream_loop'), lessThan(args.indexOf('-i')));
+      expect(args[args.indexOf('-i') + 1], '/tmp/anim.gif');
+    });
+
+    test('fora da faixa 1–20 é limitado', () {
+      final many = ffmpeg.quickConvertVideoArgs(
+        video: gif,
+        format: QuickConvertFormat.mp4,
+        width: 480,
+        outputPath: '/tmp/saida.mp4',
+        repeat: 99,
+      );
+      _expectFlagValue(many, '-stream_loop', '${maxQuickConvertRepeat - 1}');
+      final none = ffmpeg.quickConvertVideoArgs(
+        video: gif,
+        format: QuickConvertFormat.mp4,
+        width: 480,
+        outputPath: '/tmp/saida.mp4',
+        repeat: 0,
+      );
+      expect(none, isNot(contains('-stream_loop')));
+    });
+  });
 }

@@ -256,3 +256,30 @@ List<String> buildWebpImageFramedArgs({
 
 /// Arredonda para o inteiro par mais próximo — mesma exigência de
 /// crop/scale do FFmpeg já seguida por [ConversionSettings._evenFromDouble].
+
+/// WebP **parado** a partir de um PNG ([inputPng]) — a exportação em WebP de
+/// "Editar SVG" (o Flutter só codifica PNG). Um quadro só (`-frames:v 1`),
+/// `libwebp` com perda na mesma qualidade 92 da montagem e `yuva420p` para
+/// a transparência do PNG continuar transparente.
+List<String> stillWebpArgs({
+  required String inputPng,
+  required String outputPath,
+}) => [
+  '-y',
+  '-i',
+  inputPng,
+  '-frames:v',
+  '1',
+  '-c:v',
+  'libwebp',
+  '-quality',
+  '92',
+  '-compression_level',
+  '4',
+  '-pix_fmt',
+  'yuva420p',
+  '-an',
+  '-f',
+  'webp',
+  outputPath,
+];

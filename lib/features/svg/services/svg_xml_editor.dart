@@ -825,40 +825,29 @@ XmlElement? _nestedStickerSvg(String source, String prefix) {
 /// ([applyDrawingSvg]) → recorte → girar →
 /// espelhar → fundo → filtro (ajuste fino + preset, nessa ordem — ver
 /// [applyFilterSvg]) → opacidade → textos ([applyTextsSvg]).
+///
+/// [bakedContentPng] é usado só pela exportação em PNG/WebP
+/// (`svg_raster_export.dart`): o conteúdo (arte + Pincel) já rasterizado com
+/// filtro, cor e opacidade aplicados em Dart — o leitor de SVG do app
+/// (`flutter_svg`) ignora `<filter>`. Ele entra no lugar do conteúdo
+/// ([bakeContentSvg]) e o filtro e a opacidade não são escritos de novo.
 String renderEditedSvg(
   String originalSource,
   SvgInfo info,
   SvgEditSettings settings, {
   Map<String, StickerSvgArt> stickerArt = const {},
+  Uint8List? bakedContentPng,
 }) {
-  final XmlDocument doc;
-  try {
-    doc = XmlDocument.parse(originalSource);
-  } on SvgEditException {
-    rethrow;
-  } catch (_) {
-    throw SvgEditException(
-      tr(
-        'Não foi possível interpretar este SVG (arquivo malformado ou com codificação não suportada).',
-        'Could not parse this SVG (malformed file or unsupported encoding).',
-      ),
-    );
-  }
+  final doc = _parseSvgDocument(originalSource);
 
   try {
     final root = doc.rootElement;
-    if (root.name.local != 'svg') {
-      throw SvgEditException(
-        tr(
-          'Este arquivo não é um SVG válido.',
-          'This file is not a valid SVG.',
-        ),
-      );
-    }
-
     final geometry = readSvgGeometry(root, info);
     // Antes do recorte: o desenho é medido no `viewBox` original.
     applyDrawingSvg(root, geometry, settings.drawing);
+    if (bakedContentPng != null) {
+      bakeContentSvg(root, geometry, bakedContentPng);
+    }
     final crop = settings.crop;
     if (crop != null) {
       cropSvg(root, geometry, crop);
@@ -877,15 +866,16 @@ String renderEditedSvg(
     if (!settings.transparentBackground) {
       applyBackgroundSvg(root, settings.backgroundColor);
     }
-    if (settings.filterType != SvgFilterType.none ||
-        settings.adjustments.hasAdjustments) {
+    if (bakedContentPng == null &&
+        (settings.filterType != SvgFilterType.none ||
+            settings.adjustments.hasAdjustments)) {
       applyFilterSvg(
         root,
         settings.filterType,
         adjustments: settings.adjustments,
       );
     }
-    if (settings.opacity < 1) {
+    if (bakedContentPng == null && settings.opacity < 1) {
       applyOpacitySvg(root, settings.opacity);
     }
     applyPlacementSvg(root, settings.placement);
@@ -904,6 +894,89 @@ String renderEditedSvg(
       ),
     );
   }
+}
+
+/// Só o conteúdo (a arte original + o desenho do Pincel), sem recorte,
+/// giro, fundo, filtro, borda, stickers nem textos — o que a exportação em
+/// PNG/WebP rasteriza antes de aplicar filtro, cor e opacidade em Dart (ver
+/// `svg_raster_export.dart`). A raiz ganha `width`/`height` iguais ao
+/// tamanho do `viewBox` original, para o desenho ocupar o quadro inteiro na
+/// mesma proporção, e esse tamanho volta junto.
+({String xml, double width, double height}) renderContentOnlySvg(
+  String originalSource,
+  SvgInfo info,
+  DrawingLayer drawing,
+) {
+  final doc = _parseSvgDocument(originalSource);
+  try {
+    final root = doc.rootElement;
+    final geometry = readSvgGeometry(root, info);
+    applyDrawingSvg(root, geometry, drawing);
+    root
+      ..setAttribute('width', _num(geometry.viewBoxWidth))
+      ..setAttribute('height', _num(geometry.viewBoxHeight));
+    return (
+      xml: doc.toXmlString(),
+      width: geometry.viewBoxWidth,
+      height: geometry.viewBoxHeight,
+    );
+  } on SvgEditException {
+    rethrow;
+  } catch (_) {
+    throw SvgEditException(
+      tr(
+        'Não foi possível gerar o SVG editado.',
+        'Could not create the edited SVG.',
+      ),
+    );
+  }
+}
+
+/// Troca tudo o que está no grupo de conteúdo por um `<image>` com [png]
+/// cobrindo o `viewBox` original — a arte já rasterizada por
+/// [renderContentOnlySvg] (com filtro, cor e opacidade). Roda logo depois de
+/// [applyDrawingSvg], antes do recorte: daí em diante recorte, giro, espelho,
+/// posição e borda tratam a imagem como tratariam o vetor. O `transform`
+/// que a raiz tinha (movido para o grupo) sai, porque a imagem já o traz.
+void bakeContentSvg(XmlElement root, SvgGeometry geometry, Uint8List png) {
+  final group = ensureContentGroup(root);
+  group
+    ..removeAttribute('transform')
+    ..removeAttribute('filter')
+    ..removeAttribute('opacity');
+  group.children
+    ..clear()
+    ..add(
+      XmlElement.tag('image')
+        ..setAttribute('x', _num(geometry.viewBoxX))
+        ..setAttribute('y', _num(geometry.viewBoxY))
+        ..setAttribute('width', _num(geometry.viewBoxWidth))
+        ..setAttribute('height', _num(geometry.viewBoxHeight))
+        ..setAttribute('preserveAspectRatio', 'none')
+        ..setAttribute('href', 'data:image/png;base64,${base64Encode(png)}'),
+    );
+}
+
+/// Lê [source] como documento XML com raiz `<svg>`, com as mensagens
+/// amigáveis de [SvgEditException] quando não dá.
+XmlDocument _parseSvgDocument(String source) {
+  final XmlDocument doc;
+  try {
+    doc = XmlDocument.parse(source);
+  } catch (_) {
+    throw SvgEditException(
+      tr(
+        'Não foi possível interpretar este SVG (arquivo malformado ou com codificação não suportada).',
+        'Could not parse this SVG (malformed file or unsupported encoding).',
+      ),
+    );
+  }
+  if (doc.rootElement.name.local != 'svg') {
+    throw SvgEditException(
+      tr('Este arquivo não é um SVG válido.', 'This file is not a valid SVG.'),
+    );
+  }
+  return doc;
 }
 
 (double, double, double, double) _currentViewBox(XmlElement root) {

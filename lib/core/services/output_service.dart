@@ -26,15 +26,24 @@ class OutputService {
   /// lado dele — a galeria e o compartilhamento usam o nome do arquivo. Os
   /// arquivos das telas saem no temporário com nomes internos (`gif_123.gif`),
   /// e o original continua lá para quem ainda for usá-lo.
-  static Future<File> brandedCopy(File file, {DateTime? now}) async {
+  ///
+  /// [fileName] (nome completo, com extensão — ver `askFileName`) é o nome
+  /// que a pessoa escolheu ao salvar; sem ele vale o nome automático.
+  static Future<File> brandedCopy(
+    File file, {
+    DateTime? now,
+    String? fileName,
+  }) async {
     final name = file.uri.pathSegments.last;
-    if (name.startsWith(filePrefix)) return file;
+    if (fileName == null && name.startsWith(filePrefix)) return file;
+    if (fileName == name) return file;
     final dot = name.lastIndexOf('.');
     final extension = dot == -1 ? '' : name.substring(dot + 1);
     final dir = await Directory(
       '${file.parent.path}/gitbat_${DateTime.now().microsecondsSinceEpoch}',
     ).create(recursive: true);
-    final branded = brandedFileName(extension, now ?? DateTime.now());
+    final branded =
+        fileName ?? brandedFileName(extension, now ?? DateTime.now());
     return file.copy('${dir.path}/$branded');
   }
 
@@ -44,9 +53,16 @@ class OutputService {
   /// os formatos de vídeo de verdade (MP4/WebM/MOV) que "Converter formato"
   /// também gera, além do GIF/WebP animados de sempre.
   ///
+  /// [fileName] é o nome escolhido no pop-up de `askFileName` (com
+  /// extensão); sem ele, o arquivo sai com o nome automático.
+  ///
   /// Lança [OutputException] com uma mensagem em português quando o usuário
   /// nega o acesso — é o erro que mais aparece na prática.
-  Future<void> saveToGallery(File gif, {bool asVideo = false}) async {
+  Future<void> saveToGallery(
+    File gif, {
+    bool asVideo = false,
+    String? fileName,
+  }) async {
     if (!await Gal.hasAccess()) {
       final granted = await Gal.requestAccess();
       if (!granted) {
@@ -59,7 +75,7 @@ class OutputService {
       }
     }
 
-    final branded = await brandedCopy(gif);
+    final branded = await brandedCopy(gif, fileName: fileName);
     try {
       if (asVideo) {
         await Gal.putVideo(branded.path, album: _albumName);

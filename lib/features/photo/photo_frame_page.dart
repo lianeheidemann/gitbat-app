@@ -50,6 +50,7 @@ import '../../core/ui/rotate_flip_panel.dart';
 import '../../core/ui/sticker_overlay_editor.dart';
 import '../../core/ui/text_overlay_editor.dart';
 import '../../core/ui/transparent_background_panel.dart';
+import '../../core/ui/file_name_dialog.dart';
 import '../../core/ui/saved_dialog.dart';
 import '../../core/ui/edit_history.dart';
 import '../../app/editor_defaults.dart';
@@ -312,11 +313,13 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
   }
 
   Future<void> _save() async {
+    final fileName = await askFileName(context, extension: 'png');
+    if (fileName == null || !mounted) return;
     setState(() => _saving = true);
     try {
       final bytes = await composeFramedPhoto(photo: _photo, frame: _frame);
       final file = await _writeTempPng(bytes);
-      await _output.saveToGallery(file);
+      await _output.saveToGallery(file, fileName: fileName);
       if (!mounted) return;
       await showSavedDialog(
         context,

@@ -4,6 +4,7 @@ import 'package:gitbat/core/models/frame_settings.dart';
 import 'package:gitbat/core/models/image_frame.dart';
 import 'package:gitbat/core/models/video_info.dart';
 import 'package:gitbat/core/ffmpeg/ffmpeg_service.dart';
+import 'package:gitbat/core/ffmpeg/webp_args.dart' show stillWebpArgs;
 
 // Os builders de argumento do WebP são funções puras (nenhuma delas toca o
 // FFmpeg de verdade) — dá para testar a lista de argumentos e o grafo do
@@ -190,5 +191,18 @@ void main() {
       expect(args.where((a) => a == '-i'), hasLength(2));
       expect(_lavfiOf(args), contains('[area_src]'));
     });
+  });
+
+  test('WebP parado (Editar SVG): um quadro, libwebp, com alfa', () {
+    final args = stillWebpArgs(
+      inputPng: '/tmp/svg.png',
+      outputPath: '/tmp/svg.webp',
+    );
+    expect(args[args.indexOf('-i') + 1], '/tmp/svg.png');
+    expect(args[args.indexOf('-frames:v') + 1], '1');
+    expect(args[args.indexOf('-c:v') + 1], 'libwebp');
+    expect(args[args.indexOf('-pix_fmt') + 1], 'yuva420p');
+    expect(args, isNot(contains('-loop')));
+    expect(args.last, '/tmp/svg.webp');
   });
 }

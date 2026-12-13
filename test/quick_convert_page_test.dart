@@ -4,6 +4,18 @@ import 'package:gitbat/core/models/video_info.dart';
 import 'package:gitbat/features/quick_convert/quick_convert_page.dart';
 import 'package:gitbat/features/quick_convert/widgets/source_file_card.dart';
 
+const _gif = VideoInfo(
+  path: '/tmp/anim.gif',
+  fileName: 'anim.gif',
+  rawWidth: 480,
+  rawHeight: 270,
+  durationSeconds: 2.5,
+  frameRate: 15,
+  bitrateBps: 0,
+  fileSizeBytes: 500000,
+  codec: 'gif',
+);
+
 const _mp4 = VideoInfo(
   path: '/tmp/preview-v2.mp4',
   fileName: 'preview-v2.mp4',
@@ -125,6 +137,54 @@ void main() {
       // slider para conferir o resultado.
       expect(slider.label, contains('×'));
       expect(slider.label, startsWith('${slider.value.round()}%'));
+    });
+  });
+
+  group('repetições (GIF/WebP → MP4)', () {
+    final repeat = find.byKey(const ValueKey('loopRepeatSlider'));
+
+    testWidgets('a régua só aparece com GIF/WebP de origem e MP4 marcado', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pumpPage(tester, video: _gif);
+      expect(repeat, findsNothing);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'WebP animado'));
+      await tester.pump();
+      expect(repeat, findsNothing);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'MP4'));
+      await tester.pump();
+      expect(repeat, findsOneWidget);
+      expect(find.text('Repetições'), findsOneWidget);
+      // Começa em 1 (o arquivo como ele é), com a duração de uma volta.
+      expect(find.text('1× · 2,5 s'), findsOneWidget);
+    });
+
+    testWidgets('arrastar a régua mostra a duração final', (tester) async {
+      tester.view.physicalSize = const Size(900, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pumpPage(tester, video: _gif);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'MP4'));
+      await tester.pump();
+
+      await tester.drag(repeat, const Offset(2000, 0));
+      await tester.pump();
+      expect(tester.widget<Slider>(repeat).value, 20);
+      expect(find.text('20× · 50,0 s'), findsOneWidget);
+    });
+
+    testWidgets('MP4 de origem não tem régua (não é animação em loop)', (
+      tester,
+    ) async {
+      await _pumpPage(tester, video: _mp4);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'GIF'));
+      await tester.pump();
+      expect(repeat, findsNothing);
     });
   });
 }

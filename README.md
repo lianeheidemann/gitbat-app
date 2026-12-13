@@ -47,8 +47,8 @@ FFmpeg — the app has **no internet permission**.
 |---|---|
 | **Video → GIF / WebP / MP4** | Converts MP4, MOV, AVI, MKV, WebM and 3GP into GIF, animated WebP or an edited MP4, and **estimates the GIF size before converting**. |
 | **Edit image** | Frames a single photo (border or phone mockup), adjusts color, **draws with a brush** and removes objects with a **magic eraser**. |
-| **Edit SVG** | Crops, rotates, recolors, draws on and decorates an SVG, and saves it **as a vector**. |
-| **Photo collage** | Combines photos into one composition — grids, custom layouts, stickers, text and a brush per photo. Exports animated when any photo is animated. |
+| **Edit SVG** | Crops, rotates, recolors, draws on and decorates an SVG, and saves it **as a vector** or as a **PNG / WebP** image. |
+| **Photo collage** | Combines photos into one composition — grids, custom layouts, stickers, text and a brush per photo. Start with one photo or several. Exports animated when any photo is animated. |
 | **Convert format** | Re-encodes a video, GIF or animated WebP to GIF, WebP or MP4. |
 
 | Output | Best for |
@@ -92,9 +92,14 @@ FFmpeg — the app has **no internet permission**.
   `<path>` elements — the eraser becomes an SVG `<mask>`
 - Stickers and text saved as real `<text>` / nested `<svg>` elements
 - Tolerant loading: gzip (`.svgz`), UTF-16 and SVGs without a declared size
+- Save as **SVG** (vector, to a folder you choose) or as a **PNG / WebP**
+  image (to the gallery) at 1x, 2x, 4x or 8x the result size, up to 4096 px —
+  filter, color, opacity and transparency are kept
 
 ### Photo collage
 
+- Start with **a single photo**: it opens in a two-area row with the second
+  area empty — tap it to add the next photo
 - **Layouts** — row, column, fixed grids, free grid up to 6×6, and
   **Personalizada**: a "+" on each side of an area splits it, for montages
   that are not regular grids (up to 16 areas)
@@ -115,6 +120,8 @@ FFmpeg — the app has **no internet permission**.
 ### Convert format
 
 - Video, GIF or animated WebP → GIF, WebP or MP4, with a resolution slider
+- GIF/WebP → MP4: a **Repetições** slider (1–20) sets how many times the
+  animation plays in the video, showing the final duration
 - Animated WebPs open instantly; conversion shows progress from the start
   and can be cancelled at any time
 - MP4 is encoded with an explicit bitrate and BT.709 color, and transparent
@@ -136,8 +143,9 @@ FFmpeg — the app has **no internet permission**.
   official *Morceguinho* palette based on the GitBat mascot; the selected
   palette is remembered and also defines interface accents plus the default
   background, border and text colors used by the editors
-- Confirmation pop-up on every save to the gallery; everything is saved to
-  the **GitBat** album and named `GitBat_YYYYMMDD_HHMMSS`
+- **File name prompt** before every save, pre-filled with
+  `GitBat_YYYYMMDD_HHMMSS` (the extension stays fixed); confirmation pop-up
+  afterwards; everything goes to the **GitBat** album
 
 ## Download
 

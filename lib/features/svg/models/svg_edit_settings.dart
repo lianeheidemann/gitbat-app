@@ -132,6 +132,15 @@ class SvgEditSettings {
     ]),
   };
 
+  /// Filtros de cor do conteúdo, na ordem em que são aplicados: ajuste fino
+  /// (aba "Cor") primeiro, preset ([filterType]) por cima — a mesma ordem de
+  /// `applyFilterSvg`. Usado pela prévia e pela exportação em PNG/WebP
+  /// (`svg_raster_export.dart`), para as duas nunca divergirem.
+  List<ColorFilter> get contentColorFilters => [
+    if (adjustments.hasAdjustments) adjustments.filter,
+    ?previewColorFilter,
+  ];
+
   /// Cria uma cópia substituindo apenas os campos informados.
   /// [clearCrop] remove o recorte mesmo que [crop] não seja passado.
   SvgEditSettings copyWith({
