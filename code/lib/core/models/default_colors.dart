@@ -19,8 +19,9 @@ library;
 
 import 'dart:ui' show Color;
 
-/// Azul-gelo do corpo do morceguinho (`assets/icon/icon-v2`). É uma das
-/// amostras fixas da paleta, então o fundo já sai combinando com o app.
+/// Azul-gelo do corpo do morceguinho (`assets/icon/icon-v2`, na raiz do
+/// repositório). É uma das amostras fixas da paleta, então o fundo já sai
+/// combinando com o app.
 const defaultBackgroundColor = Color(0xFFB0DCFC);
 
 /// Azul-marinho do contorno do mascote: escuro o bastante para a moldura se

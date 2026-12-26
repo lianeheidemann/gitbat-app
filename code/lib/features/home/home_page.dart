@@ -429,9 +429,9 @@ class _HomePageState extends State<HomePage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Logo sem fundo (cópia estável de assets/readme/gitbat-logo.png).
+                    // Logo sem fundo.
                     Image.asset(
-                      'recursos/marca/gitbat-logo.png',
+                      'assets/brand/gitbat-logo.png',
                       key: const ValueKey('homeLogo'),
                       height: 64,
                       fit: BoxFit.contain,

@@ -1,28 +1,28 @@
 <div align="center">
 
-<img width="140" src="code/assets/readme/gitbat-logo.png" alt="GitBat"/>
+<img width="140" src="assets/readme/gitbat-logo.png" alt="GitBat"/>
 
 # GitBat
 
-<img width="460" src="code/assets/badge/gitbat-badges-adaptive-v10.svg"/>
+<img width="460" src="assets/badge/gitbat-badges-adaptive-v10.svg"/>
 
 <p align="center"><a href="https://github.com/lianeheidemann/gitbat-app/actions/workflows/ci.yml"><img height="22" alt="CI" src="https://img.shields.io/github/actions/workflow/status/lianeheidemann/gitbat-app/ci.yml?branch=main&style=flat-square&label=CI&logo=github&logoColor=white&labelColor=111A2D&color=5B9CFF"></a>&nbsp;<a href="https://github.com/lianeheidemann/gitbat-app/actions/workflows/release.yml"><img height="22" alt="Release" src="https://img.shields.io/github/actions/workflow/status/lianeheidemann/gitbat-app/release.yml?branch=main&style=flat-square&label=Release&logo=github&logoColor=white&labelColor=111A2D&color=20D5E8"></a></p>
 
 <p align="center">
   <a href="https://github.com/lianeheidemann/gitbat-app/releases/latest">
-    <img width="120" src="code/assets/icon/icon-download-v1.svg" alt="Download do GitBat">
+    <img width="120" src="assets/icon/icon-download-v1.svg" alt="Download do GitBat">
   </a>
 </p>
 
 **Create GIF, WebP and SVG content for your GitHub README<br>
 directly on Android — animated, transparent, high-resolution and offline.**
 
-<img src="code/assets/linha-morceguinho.svg"/>
+<img src="assets/linha-morceguinho.svg"/>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="code/assets/interface-v2/gitbat-interface-escuro-v3.webp">
-  <source media="(prefers-color-scheme: light)" srcset="code/assets/interface-v2/gitbat-interface-claro-v3.webp">
-  <img alt="Telas do GitBat" src="code/assets/interface-v2/gitbat-interface-claro-v3.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/interface-v2/gitbat-interface-escuro-v3.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/interface-v2/gitbat-interface-claro-v3.webp">
+  <img alt="Telas do GitBat" src="assets/interface-v2/gitbat-interface-claro-v3.webp">
 </picture><br><br>
 
 </div>
@@ -124,7 +124,9 @@ code/             # the Flutter project: run `flutter` and `dart` here
   lib/features/   # one folder per tool
   test/           # 900+ automated tests
   tool/           # icons, accuracy measurement, asset list
-  assets/         # backgrounds, fonts, frames, stickers and brand art
+  assets/         # what ships in the app: backgrounds, fonts, frames,
+                  # stickers and the logo
+assets/           # README and social preview art, icon sources, old versions
 docs/             # documentation (en, pt-Br) and Play Store material (loja)
 ```
 
@@ -165,7 +167,7 @@ FFmpeg: LGPL-2.1-or-later ([NOTICE](NOTICE)).
 <p align="center">Developed by <strong>Liane Heidemann</strong></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="code/assets/readme/gitbat-interface-claro-v3.png">
-  <source media="(prefers-color-scheme: light)" srcset="code/assets/readme/gitbat-interface-escuro-v3.png">
-  <img alt="Telas do GitBat" src="code/assets/readme/gitbat-interface-escuro-v3.png">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/gitbat-interface-claro-v3.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/gitbat-interface-escuro-v3.png">
+  <img alt="Telas do GitBat" src="assets/readme/gitbat-interface-escuro-v3.png">
 </picture>

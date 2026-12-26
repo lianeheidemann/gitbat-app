@@ -61,8 +61,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - recursos/marca/gitbat-logo.png
     - assets/background/
+    - assets/brand/
     - assets/fonts/
     - assets/frame/
     - assets/sticker/

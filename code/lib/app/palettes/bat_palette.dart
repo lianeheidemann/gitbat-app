@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/models/default_colors.dart';
 import '../app_palette.dart';
 
-// Cores tiradas das artes do morceguinho em `assets/icon/icon-v2`.
+// Cores tiradas das artes do morceguinho em `assets/icon/icon-v2`, na raiz do
+// repositório.
+//
 // Sistema visual principal do GitBat. As quatro cores de marca continuam
 // iguais às da logo; as demais pertencem somente à interface.
 const _batNight = Color(0xFF0D1526); // fundo principal

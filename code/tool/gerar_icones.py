@@ -15,7 +15,8 @@ Produz (`docs/` na raiz; o resto dentro de `code/`):
 
 O ícone é o morceguinho de ``assets/icon/icon-v2/morceguinho-icone-simples.png``
 (identidade visual v2). O ícone anterior, com tudo o que era gerado a partir
-dele, está guardado em ``assets/icon/icon-v1/``.
+dele, está guardado em ``assets/icon/icon-v1/``. As duas pastas ficam em
+``assets/`` na raiz do repositório, fora do APK.
 """
 
 from pathlib import Path
@@ -24,7 +25,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 RAIZ = Path(__file__).resolve().parent.parent  # code/
 LOJA = RAIZ.parent / 'docs/loja'  # fora de code/, na documentação
-ICONE_FONTE = RAIZ / 'assets/icon/icon-v2/morceguinho-icone-simples.png'
+ICONE_FONTE = RAIZ.parent / 'assets/icon/icon-v2/morceguinho-icone-simples.png'
 
 # Cores da identidade do morceguinho (as mesmas da paleta oficial em
 # lib/app/palettes/bat_palette.dart).
@@ -147,7 +148,6 @@ def grafico_destaque():
 
 
 def main():
-    (RAIZ / 'assets').mkdir(exist_ok=True)
     LOJA.mkdir(exist_ok=True)
     res = RAIZ / 'android/app/src/main/res'
 

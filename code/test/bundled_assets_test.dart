@@ -67,6 +67,14 @@ void main() {
   });
 
   group('lista do manifesto', () {
+    test('a logo da tela inicial vai no pacote', () async {
+      final paths = await BundledAssets.list(
+        'assets/brand/',
+        extensions: {'png'},
+      );
+      expect(paths, contains('assets/brand/gitbat-logo.png'));
+    });
+
     test('acha as fontes empacotadas', () async {
       final paths = await BundledAssets.list(
         'assets/fonts/',

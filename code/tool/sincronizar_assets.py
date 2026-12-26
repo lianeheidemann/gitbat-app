@@ -24,39 +24,28 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 PUBSPEC = RAIZ / 'pubspec.yaml'
 
-# Pastas cujo conteúdo o app carrega em tempo de execução. O resto de
-# `assets/` (telas para a loja, arte do README) não entra no APK de propósito.
-PASTAS_DE_CONTEUDO = ['assets/background', 'assets/fonts', 'assets/frame',
-                      'assets/sticker']
-
-# Arquivos avulsos que continuam declarados um a um.
-# `recursos/` guarda cópias estáveis da arte que o app usa, separadas de
-# `assets/` (pasta de trabalho): a logo da tela inicial é uma cópia de
-# assets/readme/gitbat-logo.png.
-AVULSOS = ['recursos/marca/gitbat-logo.png']
+# `code/assets/` só tem o que o app usa, então tudo ali entra no APK. Arte do
+# README, da loja e imagens sem uso ficam em `assets/`, na raiz do repositório.
+CONTEUDO = RAIZ / 'assets'
 
 IGNORADOS = {'.ds_store', 'thumbs.db'}
 
 
 def pastas_com_arquivo() -> list[str]:
-    """Toda pasta de conteúdo, e subpasta dela, que tenha ao menos um arquivo."""
-    encontradas: set[str] = set()
-    for raiz in PASTAS_DE_CONTEUDO:
-        base = RAIZ / raiz
-        if not base.is_dir():
-            continue
-        for pasta in [base, *(p for p in base.rglob('*') if p.is_dir())]:
-            tem_arquivo = any(
-                f.is_file() and f.name.lower() not in IGNORADOS
-                for f in pasta.iterdir()
-            )
-            if tem_arquivo:
-                encontradas.add(f'{pasta.relative_to(RAIZ).as_posix()}/')
+    """Toda pasta de `assets/`, em qualquer nível, com ao menos um arquivo."""
+    encontradas: list[str] = []
+    for pasta in [CONTEUDO, *(p for p in CONTEUDO.rglob('*') if p.is_dir())]:
+        tem_arquivo = any(
+            f.is_file() and f.name.lower() not in IGNORADOS
+            for f in pasta.iterdir()
+        )
+        if tem_arquivo:
+            encontradas.append(f'{pasta.relative_to(RAIZ).as_posix()}/')
     return sorted(encontradas)
 
 
 def bloco_esperado() -> list[str]:
-    return [f'    - {caminho}' for caminho in AVULSOS + pastas_com_arquivo()]
+    return [f'    - {caminho}' for caminho in pastas_com_arquivo()]
 
 
 def reescrever(conferir: bool) -> int:

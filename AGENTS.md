@@ -10,6 +10,10 @@ Só use outra branch, inclusive a `main`, se isso for pedido.
 
 - `code/`: o projeto Flutter inteiro. Rode os comandos `flutter` e `dart`
   de dentro dela.
+- `code/assets/`: só o que o app usa (fundos, fontes, molduras, stickers e
+  logo). Tudo o que está aqui vai dentro do APK.
+- `assets/`: imagens do README e do social preview, originais do ícone e
+  imagens sem uso. Não entra no APK; na dúvida, guarde aqui.
 - `docs/`: documentação e, em `docs/loja/`, o material da Play Store.
 - `.github/workflows/`: CI e publicação (o GitHub exige que fique na raiz).
 
