@@ -1,8 +1,8 @@
 import '../models/conversion_settings.dart';
 import '../models/frame_settings.dart';
 import '../models/video_info.dart';
-import 'ffmpeg_primitives.dart';
 import 'filter_graph.dart';
+import 'input_args.dart';
 
 /// Argumentos das saídas em GIF: geração e uso da paleta, GIF com fundo
 /// transparente e GIF dentro de uma moldura de imagem.
@@ -19,13 +19,7 @@ List<String> paletteGenArgs({
   if (settings.frame.style == FrameStyle.none) {
     final filter = buildConversionVideoFilter(settings, video);
     return [
-      '-y',
-      '-ss',
-      ffmpegSeconds(settings.startSeconds),
-      '-t',
-      ffmpegSeconds(settings.sourceDurationSeconds),
-      '-i',
-      video.path,
+      ...clipInputArgs(settings, video),
       '-vf',
       '$filter,palettegen=max_colors=${settings.colors}'
           ':stats_mode=${settings.palette.statsMode}',
@@ -44,21 +38,8 @@ List<String> paletteGenArgs({
       : '';
 
   return [
-    '-y',
-    '-ss',
-    ffmpegSeconds(settings.startSeconds),
-    '-t',
-    ffmpegSeconds(settings.sourceDurationSeconds),
-    '-i',
-    video.path,
-    if (maskPath != null) ...[
-      '-loop',
-      '1',
-      '-t',
-      ffmpegSeconds(settings.outputDurationSeconds),
-      '-i',
-      maskPath,
-    ],
+    ...clipInputArgs(settings, video),
+    if (maskPath != null) ...timedStillInputArgs(settings, maskPath),
     '-lavfi',
     '$graph$maskStage;'
         '[$paletteLabel]palettegen=max_colors=${settings.colors}'
@@ -83,26 +64,14 @@ List<String> paletteUseArgs({
     final filter = buildConversionVideoFilter(settings, video);
     final (label, tail) = transformedTail(settings.finalTransform, 'v');
     return [
-      '-y',
-      '-ss',
-      ffmpegSeconds(settings.startSeconds),
-      '-t',
-      ffmpegSeconds(settings.sourceDurationSeconds),
-      '-i',
-      video.path,
+      ...clipInputArgs(settings, video),
       '-i',
       palettePath,
       '-lavfi',
       '[0:v]$filter[v]$tail;'
           '[$label][1:v]paletteuse=dither=${settings.dither.ffmpegValue}'
           ':diff_mode=rectangle$newPalette',
-      '-loop',
-      settings.loop ? '0' : '-1',
-      '-an',
-      if (frameLimit != null) ...['-frames:v', '$frameLimit'],
-      '-f',
-      'gif',
-      outputPath,
+      ...gifOutputArgs(settings, outputPath, frameLimit: frameLimit),
     ];
   }
 
@@ -114,43 +83,20 @@ List<String> paletteUseArgs({
   final alphaThreshold = transparent ? ':alpha_threshold=128' : '';
 
   return [
-    '-y',
-    '-ss',
-    ffmpegSeconds(settings.startSeconds),
-    '-t',
-    ffmpegSeconds(settings.sourceDurationSeconds),
-    '-i',
-    video.path,
+    ...clipInputArgs(settings, video),
     '-i',
     palettePath,
-    if (maskPath != null) ...[
-      '-loop',
-      '1',
-      '-t',
-      ffmpegSeconds(settings.outputDurationSeconds),
-      '-i',
-      maskPath,
-    ],
+    if (maskPath != null) ...timedStillInputArgs(settings, maskPath),
     '-lavfi',
     '$graph$maskStage$tail;'
         '[$useLabel][1:v]paletteuse=dither=${settings.dither.ffmpegValue}'
         ':diff_mode=rectangle$newPalette$alphaThreshold',
-    '-loop',
-    settings.loop ? '0' : '-1',
-    '-an',
-    if (frameLimit != null) ...['-frames:v', '$frameLimit'],
-    // Sem isso, o muxer do GIF reaproveita pixels idênticos ao quadro
-    // anterior como "transparentes" para economizar espaço, contando com
-    // o descarte (disposal) do quadro anterior para redesenhá-los depois.
-    // Toda a área estática da moldura (que não muda de um quadro para o
-    // outro) acaba marcada assim — e visualizadores que não implementam
-    // esse descarte corretamente (vários apps de galeria e mensagens)
-    // pintam essa área com a cor reservada para transparência, que sai
-    // verde. Desligar mantém cada quadro completo e correto sozinho.
-    if (transparent) ...['-gifflags', '-transdiff'],
-    '-f',
-    'gif',
-    outputPath,
+    ...gifOutputArgs(
+      settings,
+      outputPath,
+      keepFullFrames: transparent,
+      frameLimit: frameLimit,
+    ),
   ];
 }
 
@@ -169,19 +115,8 @@ List<String> transparentGifArgs({
   final (source, tail) = transformedTail(settings.finalTransform, 'alpha');
 
   return [
-    '-y',
-    '-ss',
-    ffmpegSeconds(settings.startSeconds),
-    '-t',
-    ffmpegSeconds(settings.sourceDurationSeconds),
-    '-i',
-    video.path,
-    '-loop',
-    '1',
-    '-framerate',
-    '${settings.fps}',
-    '-i',
-    maskPath,
+    ...clipInputArgs(settings, video),
+    ...endlessStillInputArgs(settings, maskPath),
     '-lavfi',
     '$graph;'
         '[framed]format=rgba,setpts=PTS-STARTPTS[framed_rgba];'
@@ -196,18 +131,12 @@ List<String> transparentGifArgs({
         ':diff_mode=rectangle$newPalette:alpha_threshold=128[out]',
     '-map',
     '[out]',
-    '-loop',
-    settings.loop ? '0' : '-1',
-    '-an',
-    if (frameLimit != null) ...['-frames:v', '$frameLimit'],
-    // Ver o comentário equivalente em [paletteUseArgs]: sem isso a área
-    // estática da moldura sai verde em visualizadores que não descartam
-    // (disposal) o quadro anterior corretamente.
-    '-gifflags',
-    '-transdiff',
-    '-f',
-    'gif',
-    outputPath,
+    ...gifOutputArgs(
+      settings,
+      outputPath,
+      keepFullFrames: true,
+      frameLimit: frameLimit,
+    ),
   ];
 }
 
@@ -233,19 +162,8 @@ List<String> buildImageFramedGifArgs({
   final (source, tail) = transformedTail(settings.finalTransform, 'framed');
 
   return [
-    '-y',
-    '-ss',
-    ffmpegSeconds(settings.startSeconds),
-    '-t',
-    ffmpegSeconds(settings.sourceDurationSeconds),
-    '-i',
-    video.path,
-    '-loop',
-    '1',
-    '-framerate',
-    '${settings.fps}',
-    '-i',
-    artPath,
+    ...clipInputArgs(settings, video),
+    ...endlessStillInputArgs(settings, artPath),
     '-lavfi',
     '$graph$tail;'
         '[$source]split=2[palette_source][gif_source];'
@@ -255,40 +173,43 @@ List<String> buildImageFramedGifArgs({
         ':diff_mode=rectangle$newPalette$alphaThreshold[out]',
     '-map',
     '[out]',
-    '-loop',
-    settings.loop ? '0' : '-1',
-    '-an',
     // As entradas da arte e da máscara são infinitas; encerra a saída junto
     // com o fluxo de vídeo, mesmo em builds do FFmpeg que não propagam o EOF
     // através de todos os filtros complexos.
-    '-shortest',
-    if (frameLimit != null) ...['-frames:v', '$frameLimit'],
-    // Ver o comentário equivalente em [paletteUseArgs]: sem isso a área
-    // estática da arte (o corpo do mockup, o fundo fora dele) sai verde em
-    // visualizadores que não descartam (disposal) o quadro anterior
-    // corretamente.
-    if (transparent) ...['-gifflags', '-transdiff'],
-    '-f',
-    'gif',
-    outputPath,
+    ...gifOutputArgs(
+      settings,
+      outputPath,
+      shortest: true,
+      keepFullFrames: transparent,
+      frameLimit: frameLimit,
+    ),
   ];
 }
 
-/// Cauda de encode comum a todo caminho de WebP: um único passe, sem
-/// paleta nenhuma. Diferente do GIF — que precisa de `palettegen`/
-/// `paletteuse` em dois passes e, no caso transparente, do hack de
-/// `reserve_transparent`/`alpha_threshold`/`-gifflags -transdiff` por só
-/// suportar 1 bit de alfa —, o `libwebp` aceita cor cheia e alfa real em
-/// 8 bits direto do grafo de composição (o mesmo usado pelo GIF). Por
-/// isso [hasAlpha] só decide o `-pix_fmt` final, nada mais.
+/// Fim da linha de comando de todo GIF: repetição, sem áudio e o muxer.
 ///
-/// `-compression_level 2` (em vez do padrão `4` do próprio `libwebp`): essa
-/// opção é o "method" do libwebp — quanto o codificador se esforça
-/// procurando a melhor compressão. Não muda a qualidade visual (isso é só
-/// `-quality`, acima), só troca tempo de CPU por tamanho de arquivo. Nunca
-/// tinha sido ajustada de propósito aqui (diferente do caminho da
-/// sequência de quadros da montagem, que sobe pra `6` com uma troca
-/// documentada) — 4 era só o que sobrava de não setar nada. Baixar pra 2
-/// acelera bastante a conversão, principalmente a montagem final do
-/// contêiner WebP (`WebPAnimEncoderAssemble`), que roda tudo de uma vez no
-/// final e é onde a demora "trava" mais se sente.
+/// [keepFullFrames] desliga o reaproveitamento de pixels do muxer do GIF,
+/// que marca os idênticos ao quadro anterior como "transparentes" para
+/// economizar espaço, contando com o descarte (disposal) do quadro anterior
+/// para redesenhá-los depois. Num GIF transparente, toda a área estática da
+/// moldura acaba marcada assim — e visualizadores que não implementam esse
+/// descarte corretamente (vários apps de galeria e mensagens) pintam essa
+/// área com a cor reservada para transparência, que sai verde. Desligar
+/// mantém cada quadro completo e correto sozinho.
+List<String> gifOutputArgs(
+  ConversionSettings settings,
+  String outputPath, {
+  bool keepFullFrames = false,
+  bool shortest = false,
+  int? frameLimit,
+}) => [
+  '-loop',
+  settings.loop ? '0' : '-1',
+  '-an',
+  if (shortest) '-shortest',
+  if (frameLimit != null) ...['-frames:v', '$frameLimit'],
+  if (keepFullFrames) ...['-gifflags', '-transdiff'],
+  '-f',
+  'gif',
+  outputPath,
+];

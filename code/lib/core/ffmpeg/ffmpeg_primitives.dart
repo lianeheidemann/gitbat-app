@@ -19,12 +19,6 @@ String ffmpegColor(Color color) {
 
 String ffmpegSeconds(double value) => value.toStringAsFixed(3);
 
+/// Número no formato que o FFmpeg entende: ponto decimal, sem notação
+/// científica (que a linha de comando não aceita) e sem casas demais.
 String filterNumber(double value) => value.toStringAsFixed(4);
-
-/// Grafo de filtro completo pronto para `-lavfi`: [input] (ex.: `0:v`) até
-/// [output], já com a moldura aplicada — conteúdo ([buildConversionVideoFilter])
-/// ajustado à área da moldura conforme [ConversionSettings.frame]'s
-/// modo de ajuste, recortado pelos cantos internos e composto sobre o
-/// fundo colorido no tamanho final ([ConversionSettings.outputDimensions]).
-/// Só deve ser chamado quando há moldura ativa
-/// (`frame.style != FrameStyle.none`).

@@ -1,8 +1,8 @@
 import '../models/conversion_settings.dart';
 import '../models/frame_settings.dart';
 import '../models/video_info.dart';
-import 'ffmpeg_primitives.dart';
 import 'filter_graph.dart';
+import 'input_args.dart';
 
 /// Argumentos das saídas em cor cheia, sem paleta: WebP animado e MP4.
 ///
@@ -69,6 +69,24 @@ int mp4Bitrate(int width, int height, int fps) {
   return bits < 1000000 ? 1000000 : bits;
 }
 
+/// Cauda de encode comum a todo caminho de WebP: um único passe, sem
+/// paleta nenhuma. Diferente do GIF — que precisa de `palettegen`/
+/// `paletteuse` em dois passes e, no caso transparente, do hack de
+/// `reserve_transparent`/`alpha_threshold`/`-gifflags -transdiff` por só
+/// suportar 1 bit de alfa —, o `libwebp` aceita cor cheia e alfa real em
+/// 8 bits direto do grafo de composição (o mesmo usado pelo GIF). Por
+/// isso [hasAlpha] só decide o `-pix_fmt` final, nada mais.
+///
+/// `-compression_level 2` (em vez do padrão `4` do próprio `libwebp`): essa
+/// opção é o "method" do libwebp — quanto o codificador se esforça
+/// procurando a melhor compressão. Não muda a qualidade visual (isso é só
+/// `-quality`, acima), só troca tempo de CPU por tamanho de arquivo. Nunca
+/// tinha sido ajustada de propósito aqui (diferente do caminho da
+/// sequência de quadros da montagem, que sobe pra `6` com uma troca
+/// documentada) — 4 era só o que sobrava de não setar nada. Baixar pra 2
+/// acelera bastante a conversão, principalmente a montagem final do
+/// contêiner WebP (`WebPAnimEncoderAssemble`), que roda tudo de uma vez no
+/// final e é onde a demora "trava" mais se sente.
 List<String> webpEncodeArgs(
   ConversionSettings settings, {
   required bool hasAlpha,
@@ -119,13 +137,7 @@ List<String> buildWebpArgs({
   if (settings.frame.style == FrameStyle.none) {
     final filter = buildConversionVideoFilter(settings, video);
     return [
-      '-y',
-      '-ss',
-      ffmpegSeconds(settings.startSeconds),
-      '-t',
-      ffmpegSeconds(settings.sourceDurationSeconds),
-      '-i',
-      video.path,
+      ...clipInputArgs(settings, video),
       '-lavfi',
       '[0:v]$filter[$composed]$tail',
       ...streamEncodeArgs(
@@ -144,13 +156,7 @@ List<String> buildWebpArgs({
     // encoder — nem o `alphamerge` externo do GIF é necessário aqui.
     final graph = framedGraph(settings, video, input: '0:v', output: composed);
     return [
-      '-y',
-      '-ss',
-      ffmpegSeconds(settings.startSeconds),
-      '-t',
-      ffmpegSeconds(settings.sourceDurationSeconds),
-      '-i',
-      video.path,
+      ...clipInputArgs(settings, video),
       '-lavfi',
       '$graph$tail',
       ...streamEncodeArgs(
@@ -168,19 +174,8 @@ List<String> buildWebpArgs({
   // o `[alpha]` já é RGBA de verdade, então vira `[out]` direto.
   final graph = framedGraph(settings, video, input: '0:v', output: 'framed');
   return [
-    '-y',
-    '-ss',
-    ffmpegSeconds(settings.startSeconds),
-    '-t',
-    ffmpegSeconds(settings.sourceDurationSeconds),
-    '-i',
-    video.path,
-    '-loop',
-    '1',
-    '-framerate',
-    '${settings.fps}',
-    '-i',
-    maskPath,
+    ...clipInputArgs(settings, video),
+    ...endlessStillInputArgs(settings, maskPath),
     '-lavfi',
     '$graph;'
         '[framed]format=rgba,setpts=PTS-STARTPTS[framed_rgba];'
@@ -228,19 +223,8 @@ List<String> buildWebpImageFramedArgs({
   );
 
   return [
-    '-y',
-    '-ss',
-    ffmpegSeconds(settings.startSeconds),
-    '-t',
-    ffmpegSeconds(settings.sourceDurationSeconds),
-    '-i',
-    video.path,
-    '-loop',
-    '1',
-    '-framerate',
-    '${settings.fps}',
-    '-i',
-    artPath,
+    ...clipInputArgs(settings, video),
+    ...endlessStillInputArgs(settings, artPath),
     '-lavfi',
     '$graph$tail',
     ...streamEncodeArgs(
@@ -253,9 +237,6 @@ List<String> buildWebpImageFramedArgs({
     outputPath,
   ];
 }
-
-/// Arredonda para o inteiro par mais próximo — mesma exigência de
-/// crop/scale do FFmpeg já seguida por [ConversionSettings._evenFromDouble].
 
 /// WebP **parado** a partir de um PNG ([inputPng]) — a exportação em WebP de
 /// "Editar SVG" (o Flutter só codifica PNG). Um quadro só (`-frames:v 1`),

@@ -1165,78 +1165,56 @@ class FfmpegService {
         final firstFramePath = '${dir.path}/amostra_${stamp}_q1.gif';
 
         try {
-          if (frameArtPath != null) {
-            await _run(
-              imageFramedGifArgs(
+          Future<void> measure(List<String> args) =>
+              _run(args, step: tr('medição', 'measurement'));
+
+          // O mesmo GIF da conversão final, inteiro ou só o primeiro quadro.
+          List<String> gifArgs(String outputPath, {int? frameLimit}) {
+            if (frameArtPath != null) {
+              return imageFramedGifArgs(
                 video: video,
                 settings: sample,
                 artPath: frameArtPath,
-                outputPath: gifPath,
-              ),
-              step: tr('medição', 'measurement'),
-            );
-            await _run(
-              imageFramedGifArgs(
-                video: video,
-                settings: sample,
-                artPath: frameArtPath,
-                outputPath: firstFramePath,
-                frameLimit: 1,
-              ),
-              step: tr('medição', 'measurement'),
-            );
-          } else if (maskPath != null && sample.frame.transparentBackground) {
-            await _run(
-              transparentGifArgs(
+                outputPath: outputPath,
+                frameLimit: frameLimit,
+              );
+            }
+            if (maskPath != null && sample.frame.transparentBackground) {
+              return transparentGifArgs(
                 video: video,
                 settings: sample,
                 maskPath: maskPath,
-                outputPath: gifPath,
-              ),
-              step: tr('medição', 'measurement'),
+                outputPath: outputPath,
+                frameLimit: frameLimit,
+              );
+            }
+            return paletteUseArgs(
+              video: video,
+              settings: sample,
+              palettePath: palettePath,
+              outputPath: outputPath,
+              maskPath: maskPath,
+              frameLimit: frameLimit,
             );
-            await _run(
-              transparentGifArgs(
-                video: video,
-                settings: sample,
-                maskPath: maskPath,
-                outputPath: firstFramePath,
-                frameLimit: 1,
-              ),
-              step: tr('medição', 'measurement'),
-            );
-          } else {
-            await _run(
+          }
+
+          // Só o caminho sem arte nem máscara lê a paleta de um arquivo à
+          // parte; os outros a geram dentro do próprio grafo.
+          final paletteInGraph =
+              frameArtPath != null ||
+              (maskPath != null && sample.frame.transparentBackground);
+          if (!paletteInGraph) {
+            await measure(
               paletteGenArgs(
                 video: video,
                 settings: sample,
                 palettePath: palettePath,
                 maskPath: maskPath,
               ),
-              step: tr('medição', 'measurement'),
-            );
-            await _run(
-              paletteUseArgs(
-                video: video,
-                settings: sample,
-                palettePath: palettePath,
-                outputPath: gifPath,
-                maskPath: maskPath,
-              ),
-              step: tr('medição', 'measurement'),
-            );
-            await _run(
-              paletteUseArgs(
-                video: video,
-                settings: sample,
-                palettePath: palettePath,
-                outputPath: firstFramePath,
-                maskPath: maskPath,
-                frameLimit: 1,
-              ),
-              step: tr('medição', 'measurement'),
             );
           }
+          await measure(gifArgs(gifPath));
+          await measure(gifArgs(firstFramePath, frameLimit: 1));
 
           final gif = File(gifPath);
           final firstFrame = File(firstFramePath);
