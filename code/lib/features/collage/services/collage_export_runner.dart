@@ -128,6 +128,7 @@ class CollageExportRunner {
   /// Prepara um começo de exportação: zera o cancelamento e o progresso.
   void begin() {
     _cancelled = false;
+    _ffmpeg.clearCancel();
     progress.value = const ExportProgress();
   }
 

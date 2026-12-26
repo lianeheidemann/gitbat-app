@@ -523,12 +523,6 @@ class FfmpegService {
           step: tr('geração da paleta', 'palette generation'),
         );
 
-        if (_cancelled) {
-          throw FfmpegException(
-            tr('Conversão cancelada.', 'Conversion cancelled.'),
-          );
-        }
-
         await _run(
           paletteUseArgs(
             video: video,
@@ -781,6 +775,9 @@ class FfmpegService {
     required String step,
     void Function(double ms)? onTimeMs,
   }) async {
+    // Um Cancelar tocado entre dois comandos (ou enquanto o Flutter prepara
+    // a moldura e o texto) não tem sessão para parar: vale aqui.
+    if (_cancelled) throw _cancelledException();
     final completer = Completer<void>();
 
     final session = await FFmpegKit.executeWithArgumentsAsync(
@@ -790,11 +787,7 @@ class FfmpegService {
         if (ReturnCode.isSuccess(code)) {
           completer.complete();
         } else if (ReturnCode.isCancel(code)) {
-          completer.completeError(
-            FfmpegException(
-              tr('Conversão cancelada.', 'Conversion cancelled.'),
-            ),
-          );
+          completer.completeError(_cancelledException());
         } else {
           completer.completeError(
             FfmpegException(
@@ -813,9 +806,18 @@ class FfmpegService {
       },
     );
 
-    _activeSessionId = session.getSessionId();
+    final sessionId = session.getSessionId();
+    _activeSessionId = sessionId;
+    // Cancelado enquanto a sessão nascia, antes de haver um id para parar.
+    // Sem esperar: quem chamou precisa estar ouvindo o fim da sessão.
+    if (_cancelled && sessionId != null) {
+      unawaited(FFmpegKit.cancel(sessionId));
+    }
     return completer.future;
   }
+
+  static FfmpegException _cancelledException() =>
+      FfmpegException(tr('Conversão cancelada.', 'Conversion cancelled.'));
 
   /// Junta quadros RGBA crus ([width]×[height], um atrás do outro) num
   /// `.mov` com codec PNG — sem perda e com transparência — a [fps] quadros
@@ -876,11 +878,7 @@ class FfmpegService {
       } catch (_) {
         // Cancelado: nada de recomeçar pelo arquivo abaixo (era o que
         // deixava o app parado depois do Cancelar).
-        if (_cancelled) {
-          throw FfmpegException(
-            tr('Conversão cancelada.', 'Conversion cancelled.'),
-          );
-        }
+        if (_cancelled) throw _cancelledException();
         // Senão, cai para o arquivo abaixo.
       } finally {
         unawaited(FFmpegKitConfig.closeFFmpegPipe(pipePath).catchError((_) {}));
@@ -1096,6 +1094,11 @@ class FfmpegService {
   /// `true` depois de [cancel] — quem escreve quadros para o FFmpeg (ver
   /// [rawRgbaToMov]) consulta para parar na hora.
   bool get isCancelled => _cancelled;
+
+  /// Esquece um [cancel] anterior, para quem reaproveita o serviço num
+  /// trabalho de vários passos (a exportação da montagem). [convert],
+  /// [quickConvert] e [encodeStillWebp] já começam assim.
+  void clearCancel() => _cancelled = false;
 
   Future<void> cancel() async {
     _cancelled = true;

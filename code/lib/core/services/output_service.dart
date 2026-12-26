@@ -56,12 +56,32 @@ class OutputService {
   /// [fileName] é o nome escolhido no pop-up de `askFileName` (com
   /// extensão); sem ele, o arquivo sai com o nome automático.
   ///
-  /// Lança [OutputException] com uma mensagem em português quando o usuário
-  /// nega o acesso — é o erro que mais aparece na prática.
+  /// Qualquer falha sai como [OutputException], com a mensagem pronta para
+  /// mostrar: acesso negado (a mais comum), aparelho sem espaço, arquivo que
+  /// sumiu. A tela só precisa tratar essa.
   Future<void> saveToGallery(
-    File gif, {
+    File file, {
     bool asVideo = false,
     String? fileName,
+  }) async {
+    try {
+      await _saveToGallery(file, asVideo: asVideo, fileName: fileName);
+    } on OutputException {
+      rethrow;
+    } catch (_) {
+      throw OutputException(
+        tr(
+          'Não foi possível salvar na galeria. Confira o espaço livre no aparelho e tente de novo.',
+          'Could not save to the gallery. Check the free space on your device and try again.',
+        ),
+      );
+    }
+  }
+
+  Future<void> _saveToGallery(
+    File file, {
+    required bool asVideo,
+    required String? fileName,
   }) async {
     if (!await Gal.hasAccess()) {
       final granted = await Gal.requestAccess();
@@ -75,7 +95,7 @@ class OutputService {
       }
     }
 
-    final branded = await brandedCopy(gif, fileName: fileName);
+    final branded = await brandedCopy(file, fileName: fileName);
     try {
       if (asVideo) {
         await Gal.putVideo(branded.path, album: _albumName);
@@ -91,7 +111,7 @@ class OutputService {
       );
     } finally {
       // A galeria guarda a própria cópia; a nossa já não serve para nada.
-      if (branded.path != gif.path) {
+      if (branded.path != file.path) {
         try {
           await branded.parent.delete(recursive: true);
         } on FileSystemException {

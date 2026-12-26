@@ -69,6 +69,28 @@ class _ResultPageState extends State<ResultPage> {
     }
   }
 
+  Future<void> _share() async {
+    final format = widget.result.format;
+    try {
+      await _output.share(
+        widget.result.file,
+        mimeType: format.mimeType,
+        text: tr(
+          '${format.shortLabel} feito com o app GitBat',
+          '${format.shortLabel} made with the GitBat app',
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _message(
+        tr(
+          'Não foi possível compartilhar o arquivo.',
+          'Could not share the file.',
+        ),
+      );
+    }
+  }
+
   void _message(String text) => showAppMessage(context, text);
 
   @override
@@ -90,14 +112,7 @@ class _ResultPageState extends State<ResultPage> {
         actions: [
           IconButton(
             tooltip: tr('Compartilhar', 'Share'),
-            onPressed: () => _output.share(
-              result.file,
-              mimeType: result.format.mimeType,
-              text: tr(
-                '${result.format.shortLabel} feito com o app GitBat',
-                '${result.format.shortLabel} made with the GitBat app',
-              ),
-            ),
+            onPressed: _share,
             icon: const Icon(Icons.share_outlined),
           ),
           const SizedBox(width: 8),

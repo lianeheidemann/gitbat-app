@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gitbat/core/services/output_service.dart';
 
@@ -52,5 +53,23 @@ void main() {
       fileName: 'capa.png',
     );
     expect(renamed.uri.pathSegments.last, 'capa.png');
+  });
+
+  test('falha inesperada ao salvar vira um aviso, não um erro solto', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('gal');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'hasAccess' ? true : null,
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    // Copiar um arquivo que sumiu falha como copiar sem espaço livre.
+    await expectLater(
+      const OutputService().saveToGallery(File('/nao/existe/gif_1.gif')),
+      throwsA(isA<OutputException>()),
+    );
   });
 }
