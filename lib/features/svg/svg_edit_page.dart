@@ -187,15 +187,6 @@ class _SvgEditPageState extends State<SvgEditPage> {
       value: _cropLabel,
       builder: (_) => _cropSection(),
     ),
-    // O Pincel vem logo depois do Recorte (em "Editar imagem" ele é a
-    // penúltima aba). Lá ele tem também a transparência e a Borracha mágica; aqui não, que
-    // um SVG não tem pixels para furar nem para reconstruir.
-    EditorSection(
-      icon: Icons.brush_rounded,
-      title: tr('Pincel', 'Brush'),
-      value: drawingSummary(_settings.drawing),
-      builder: (_) => _drawingSection(),
-    ),
     EditorSection(
       icon: Icons.rotate_90_degrees_ccw_rounded,
       title: tr('Girar/Espelhar', 'Rotate/Flip'),
@@ -259,6 +250,15 @@ class _SvgEditPageState extends State<SvgEditPage> {
       icon: Icons.text_fields_rounded,
       title: tr('Texto', 'Text'),
       builder: (_) => _textSection(),
+    ),
+    // Penúltima aba, como em "Editar imagem". Lá o Pincel tem também a
+    // transparência e a Borracha mágica; aqui não, que um SVG não tem
+    // pixels para furar nem para reconstruir.
+    EditorSection(
+      icon: Icons.brush_rounded,
+      title: tr('Pincel', 'Brush'),
+      value: drawingSummary(_settings.drawing),
+      builder: (_) => _drawingSection(),
     ),
     // Última aba da barra nas três telas de edição (vídeo, foto e montagem)
     // — configurações gerais, não deste SVG em si.

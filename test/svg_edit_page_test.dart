@@ -42,7 +42,6 @@ void main() {
 
     expect(find.text('Editar SVG'), findsOneWidget);
     expect(find.text('Recorte'), findsWidgets);
-    expect(find.text('Pincel'), findsWidgets);
     expect(find.text('Girar'), findsWidgets);
     expect(find.text('Borda'), findsWidgets);
     expect(find.text('Fundo'), findsWidgets);
@@ -52,6 +51,14 @@ void main() {
     expect(find.text('Opacidade'), findsWidgets);
     await _showTab(tester, 'Configurações');
     expect(find.text('Configurações'), findsWidgets);
+
+    // O Pincel é a penúltima, como em "Editar imagem".
+    final titles = tester
+        .widget<EditorTabsFooter>(find.byType(EditorTabsFooter))
+        .sections
+        .map((s) => s.title)
+        .toList();
+    expect(titles.sublist(titles.length - 2), ['Pincel', 'Configurações']);
   });
 
   testWidgets('Salvar: escolhe SVG/PNG/WebP (e o tamanho), depois o nome; '

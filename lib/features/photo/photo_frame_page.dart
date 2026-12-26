@@ -447,7 +447,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
     ),
     // Ordem desta tela: Recorte → Tamanho → Girar → Borda → Moldura →
     // Fundo → Cor → Stickers → Texto → Pincel → Configurações. O Pincel é a
-    // penúltima aba só aqui; em Editar SVG ele vem logo depois do Recorte.
+    // penúltima aba também em Editar SVG.
     EditorSection(
       icon: Icons.wallpaper_rounded,
       title: tr('Fundo', 'Background'),

@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'dart:ui' show Color, Offset;
 
-import 'package:flutter/material.dart' show MaterialApp, Size, ValueKey;
+import 'package:flutter/material.dart'
+    show ListView, MaterialApp, Size, ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gitbat/core/models/crop_rect.dart';
 import 'package:gitbat/core/models/drawing_layer.dart';
@@ -214,6 +215,9 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      // O Pincel é a penúltima aba: fora da vista até rolar a barra.
+      await tester.drag(find.byType(ListView).last, const Offset(-900, 0));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pincel'));
       await tester.pumpAndSettle();
