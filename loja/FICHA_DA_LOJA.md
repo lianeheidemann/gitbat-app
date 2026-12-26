@@ -65,11 +65,11 @@ Para regerar as duas, rode a partir da raiz do projeto:
 
 ```bash
 pip install Pillow
-python3 tool/gerar_icones.py
+python3 code/tool/gerar_icones.py
 ```
 
 O mesmo script também atualiza o ícone do launcher em
-`android/app/src/main/res/mipmap-*/`.
+`code/android/app/src/main/res/mipmap-*/`.
 
 ### Capturas de tela (você precisa gerar)
 

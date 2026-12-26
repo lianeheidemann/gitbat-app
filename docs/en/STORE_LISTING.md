@@ -65,11 +65,11 @@ To regenerate both, run from the project root:
 
 ```bash
 pip install Pillow
-python3 tool/gerar_icones.py
+python3 code/tool/gerar_icones.py
 ```
 
 The same script also updates the launcher icon in
-`android/app/src/main/res/mipmap-*/`.
+`code/android/app/src/main/res/mipmap-*/`.
 
 ### Screenshots (you need to generate these)
 

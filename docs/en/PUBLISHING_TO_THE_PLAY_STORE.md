@@ -65,18 +65,18 @@ as early as possible.
 
 ```bash
 git clone https://github.com/lianeheidemann/gitbat-app.git
-cd gitbat-app
+cd gitbat-app/code
 
 flutter pub get
 flutter test   # the size-estimator tests should pass
 flutter run    # with the phone connected and USB debugging on
 ```
 
-> `gradlew` and `android/local.properties` are not version-controlled
+> `gradlew` and `code/android/local.properties` are not version-controlled
 > (Flutter convention) — the tool itself creates them on the first build,
 > pointing at the SDK installed on your machine.
 
-If you get an NDK error, open `android/app/build.gradle.kts` and set
+If you get an NDK error, open `code/android/app/build.gradle.kts` and set
 `ndkVersion` to whichever version you installed (the error message tells
 you which one).
 
@@ -90,7 +90,7 @@ they can no longer change afterward:
 ### 3.1 The `applicationId`
 
 This is the app's permanent address in the store. In this project it's
-`br.com.lianeheidemann.videotogif`, set in `android/app/build.gradle.kts`
+`br.com.lianeheidemann.videotogif`, set in `code/android/app/build.gradle.kts`
 → `applicationId`.
 
 It keeps the name from the time the app was called "Video to GIF" **on
@@ -98,12 +98,12 @@ purpose**: changing it creates a different app, which does not install over
 the current one and loses the store listing. The GitBat name only appears
 in what users see (3.2) and in the Kotlin package
 (`namespace = "br.com.lianeheidemann.gitbat"` and the folder
-`android/app/src/main/kotlin/br/com/lianeheidemann/gitbat/`), which can
+`code/android/app/src/main/kotlin/br/com/lianeheidemann/gitbat/`), which can
 change freely.
 
 ### 3.2 The visible name
 
-**GitBat**. It's in `android/app/src/main/AndroidManifest.xml`, in the
+**GitBat**. It's in `code/android/app/src/main/AndroidManifest.xml`, in the
 `android:label` attribute. On the store, the name can be at most **30
 characters**.
 
@@ -114,23 +114,23 @@ bat — at every density, plus the adaptive and monochrome versions for
 Android 8+ and the Android 12+ splash icon:
 
 ```
-android/app/src/main/res/mipmap-*/ic_launcher.png
-android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
-android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-android/app/src/main/res/drawable-nodpi/splash_icon.png
-assets/icon/icon-v2/morceguinho-icone-simples.png  (master, the bat)
+code/android/app/src/main/res/mipmap-*/ic_launcher.png
+code/android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
+code/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+code/android/app/src/main/res/drawable-nodpi/splash_icon.png
+code/assets/icon/icon-v2/morceguinho-icone-simples.png  (master, the bat)
 ```
 
 The previous icon, with everything generated from it, is kept in
-`assets/icon/icon-v1/`. The logo at the top of the README (no background)
-is `assets/readme/gitbat-logo.png`.
+`code/assets/icon/icon-v1/`. The logo at the top of the README (no background)
+is `code/assets/readme/gitbat-logo.png`.
 
-If you want to change the design or colors, edit `tool/gerar_icones.py`
+If you want to change the design or colors, edit `code/tool/gerar_icones.py`
 and run:
 
 ```bash
 pip install Pillow
-python3 tool/gerar_icones.py
+python3 code/tool/gerar_icones.py
 ```
 
 The script regenerates the icon at every density **and** the two store
@@ -195,8 +195,8 @@ with `-validity 10000`) and the SHA1 and SHA256 fingerprints.
 > The 10,000-day validity isn't overkill: the Play Store requires a
 > certificate valid until at least October 22, 2033.
 
-Now create the file `android/key.properties` (copy it from
-`android/key.properties.example`):
+Now create the file `code/android/key.properties` (copy it from
+`code/android/key.properties.example`):
 
 ```properties
 storePassword=the-password-you-chose
@@ -248,7 +248,7 @@ too.
 
 > If the app works in debug but crashes in release while converting, it's
 > almost always R8 stripping FFmpeg classes. The rules that prevent this
-> are already in `android/app/proguard-rules.pro`.
+> are already in `code/android/app/proguard-rules.pro`.
 
 ---
 
@@ -386,7 +386,7 @@ URL. The fastest, free way:
 
 1. Use the template in
    [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) (Portuguese original:
-   [`POLITICA_DE_PRIVACIDADE.md`](../POLITICA_DE_PRIVACIDADE.md)).
+   [`POLITICA_DE_PRIVACIDADE.md`](../pt-Br/POLITICA_DE_PRIVACIDADE.md)).
 2. Publish it as a GitHub Pages page (you already do this in the
    `protocolo-soap` project) or as a public Gist.
 3. Paste the URL into the Play Console.
@@ -474,7 +474,7 @@ the first time.
 
 ### Every update needs a new `versionCode`
 
-In `pubspec.yaml`:
+In `code/pubspec.yaml`:
 
 ```yaml
 version: 1.0.1+2
@@ -524,7 +524,7 @@ need to bump that number and resubmit.
    outside the store (testing, a direct link), use the per-architecture
    files the release workflow generates, not the universal one.
 8. **Ignoring FFmpeg's license.** See [`LICENSES.md`](LICENSES.md)
-   (Portuguese original: [`LICENCAS.md`](../LICENCAS.md)) — it's quick,
+   (Portuguese original: [`LICENCAS.md`](../pt-Br/LICENCAS.md)) — it's quick,
    but it needs to be done.
 
 ---

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Gera o ícone do app e as imagens da ficha da Play Store.
 
-Rode a partir da raiz do projeto:
+Rode a partir da raiz do repositório:
 
     pip install Pillow
-    python3 tool/gerar_icones.py
+    python3 code/tool/gerar_icones.py
 
-Produz:
+Produz (`loja/` na raiz; o resto dentro de `code/`):
   android/app/src/main/res/mipmap-*/ic_launcher.png   ícone legado
   android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
   android/app/src/main/res/drawable-nodpi/splash_icon.png
@@ -22,7 +22,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-RAIZ = Path(__file__).resolve().parent.parent
+RAIZ = Path(__file__).resolve().parent.parent  # code/
+LOJA = RAIZ.parent / 'loja'  # fora de code/, na raiz do repositório
 ICONE_FONTE = RAIZ / 'assets/icon/icon-v2/morceguinho-icone-simples.png'
 
 # Cores da identidade do morceguinho (as mesmas da paleta oficial em
@@ -147,10 +148,10 @@ def grafico_destaque():
 
 def main():
     (RAIZ / 'assets').mkdir(exist_ok=True)
-    (RAIZ / 'loja').mkdir(exist_ok=True)
+    LOJA.mkdir(exist_ok=True)
     res = RAIZ / 'android/app/src/main/res'
 
-    icone_completo(512).convert('RGB').save(RAIZ / 'loja/icone_512.png')
+    icone_completo(512).convert('RGB').save(LOJA / 'icone_512.png')
     print('loja/icone_512.png')
 
     for densidade, px in DENSIDADES.items():
@@ -167,7 +168,7 @@ def main():
     icone_abertura().save(res / 'drawable-nodpi/splash_icon.png')
     print('drawable-nodpi/splash_icon.png')
 
-    grafico_destaque().save(RAIZ / 'loja/grafico_destaque_1024x500.png')
+    grafico_destaque().save(LOJA / 'grafico_destaque_1024x500.png')
     print('loja/grafico_destaque_1024x500.png')
 
 

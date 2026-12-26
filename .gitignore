@@ -10,15 +10,16 @@ build/
 # Play Store seja reproduzível.
 
 # Android
-android/.gradle/
-android/local.properties
-android/app/debug/
-android/app/profile/
-android/app/release/
+code/android/.gradle/
+local.properties
+code/android/app/debug/
+code/android/app/profile/
+code/android/app/release/
 *.iml
 
-# Chaves de assinatura — NUNCA comitar
-android/key.properties
+# Chaves de assinatura — NUNCA comitar (em qualquer pasta, de
+# propósito: vale também para uma cópia antiga fora de code/)
+key.properties
 *.jks
 *.keystore
 *.hprof
@@ -29,7 +30,7 @@ android/key.properties
 *.log
 
 # Arquivos gerados pelo Flutter a cada "pub get"
-android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+code/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 
 # Pacotes gerados pelo workflow de release (rodam só no CI)
 entrega/

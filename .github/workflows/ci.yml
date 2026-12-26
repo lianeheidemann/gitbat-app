@@ -15,6 +15,12 @@ on:
 env:
   FLUTTER_VERSION: '3.47.0'
 
+# O projeto Flutter fica em code/: todo `run` roda de lá. Nos passos `uses`
+# isso não vale, então os caminhos deles levam o prefixo code/.
+defaults:
+  run:
+    working-directory: code
+
 jobs:
   analise-e-testes:
     name: Análise e testes
@@ -100,6 +106,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: apk-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: code/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7

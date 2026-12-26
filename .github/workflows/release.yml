@@ -17,7 +17,7 @@ on:
     tags: ['v*']
     branches: ['main']
     paths:
-      - 'pubspec.yaml'
+      - 'code/pubspec.yaml'
       - '.github/workflows/release.yml'
   workflow_dispatch:
     inputs:
@@ -37,6 +37,12 @@ permissions:
 # toolchain que passou nos testes.
 env:
   FLUTTER_VERSION: '3.47.0'
+
+# O projeto Flutter fica em code/: todo `run` roda de lá. Nos passos `uses`
+# isso não vale, então os caminhos deles levam o prefixo code/.
+defaults:
+  run:
+    working-directory: code
 
 jobs:
   build:
@@ -170,7 +176,7 @@ jobs:
         with:
           tag_name: ${{ steps.versao.outputs.tag }}
           name: ${{ steps.versao.outputs.titulo }}
-          files: entrega/*
+          files: code/entrega/*
           fail_on_unmatched_files: true
           # Sem isto a action só marca o "Latest" quando ela CRIA a linha do
           # release. Reaproveitando uma tag que já existe, ela troca os APKs e

@@ -62,18 +62,18 @@ fechado, que não tem como pular nem acelerar. Comece por ele o quanto antes.
 
 ```bash
 git clone https://github.com/lianeheidemann/gitbat-app.git
-cd gitbat-app
+cd gitbat-app/code
 
 flutter pub get
 flutter test   # os testes do estimador de peso devem passar
 flutter run    # com o celular conectado e a depuração USB ligada
 ```
 
-> O `gradlew` e o `android/local.properties` não são versionados (convenção do
+> O `gradlew` e o `code/android/local.properties` não são versionados (convenção do
 > Flutter) — a própria ferramenta os cria no primeiro build, apontando para o
 > SDK instalado na sua máquina.
 
-Se der erro de NDK, abra `android/app/build.gradle.kts` e ajuste
+Se der erro de NDK, abra `code/android/app/build.gradle.kts` e ajuste
 `ndkVersion` para a versão que você instalou (o erro diz qual é).
 
 ---
@@ -86,19 +86,19 @@ podem mais mudar depois:
 ### 3.1 O `applicationId`
 
 É o endereço permanente do app na loja. Neste projeto está como
-`br.com.lianeheidemann.videotogif`, em `android/app/build.gradle.kts` →
+`br.com.lianeheidemann.videotogif`, em `code/android/app/build.gradle.kts` →
 `applicationId`.
 
 Ele continua com o nome da época em que o app se chamava "Video to GIF"
 **de propósito**: trocar cria outro app, que não instala por cima do atual e
 perde a ficha da loja. O nome GitBat aparece só no que o usuário vê (3.2) e
 no pacote do código Kotlin (`namespace = "br.com.lianeheidemann.gitbat"` e a
-pasta `android/app/src/main/kotlin/br/com/lianeheidemann/gitbat/`), que
+pasta `code/android/app/src/main/kotlin/br/com/lianeheidemann/gitbat/`), que
 podem mudar à vontade.
 
 ### 3.2 O nome visível
 
-**GitBat**. Está em `android/app/src/main/AndroidManifest.xml`, no atributo
+**GitBat**. Está em `code/android/app/src/main/AndroidManifest.xml`, no atributo
 `android:label`. Na loja o nome pode ter no máximo **30 caracteres**.
 
 ### 3.3 O ícone
@@ -107,22 +107,22 @@ podem mudar à vontade.
 todas as densidades, mais a versão adaptativa do Android 8+:
 
 ```
-android/app/src/main/res/mipmap-*/ic_launcher.png
-android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
-android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-android/app/src/main/res/drawable-nodpi/splash_icon.png
-assets/icon/icon-v2/morceguinho-icone-simples.png  (mestre, o morceguinho)
+code/android/app/src/main/res/mipmap-*/ic_launcher.png
+code/android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
+code/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+code/android/app/src/main/res/drawable-nodpi/splash_icon.png
+code/assets/icon/icon-v2/morceguinho-icone-simples.png  (mestre, o morceguinho)
 ```
 
 O ícone anterior, com tudo o que era gerado a partir dele, fica guardado em
-`assets/icon/icon-v1/`. A logo do topo do README (sem fundo) é
-`assets/readme/gitbat-logo.png`.
+`code/assets/icon/icon-v1/`. A logo do topo do README (sem fundo) é
+`code/assets/readme/gitbat-logo.png`.
 
-Se quiser mudar o desenho ou as cores, edite `tool/gerar_icones.py` e rode:
+Se quiser mudar o desenho ou as cores, edite `code/tool/gerar_icones.py` e rode:
 
 ```bash
 pip install Pillow
-python3 tool/gerar_icones.py
+python3 code/tool/gerar_icones.py
 ```
 
 O script regera o ícone em todas as densidades **e** as duas imagens da ficha
@@ -187,8 +187,8 @@ Deve aparecer `Alias name: upload`, a validade (uns 27 anos, com
 > A validade de 10.000 dias não é exagero: a Play Store exige um certificado
 > válido até pelo menos 22 de outubro de 2033.
 
-Agora crie o arquivo `android/key.properties` (copie de
-`android/key.properties.example`):
+Agora crie o arquivo `code/android/key.properties` (copie de
+`code/android/key.properties.example`):
 
 ```properties
 storePassword=a-senha-que-voce-escolheu
@@ -237,7 +237,7 @@ Se o app abrir e converter um GIF sem travar, o AAB também vai funcionar.
 
 > Se o app funcionar em debug mas travar em release ao converter, quase
 > sempre é o R8 removendo classes do FFmpeg. As regras que evitam isso já
-> estão em `android/app/proguard-rules.pro`.
+> estão em `code/android/app/proguard-rules.pro`.
 
 ---
 
@@ -333,7 +333,7 @@ tarefas obrigatórias. Vale a pena preencher tudo antes de subir o AAB.
 ### 7.1 Ficha da loja (o que o usuário vê)
 
 Os textos já estão escritos, dentro dos limites de caracteres e prontos para
-copiar e colar: **[`loja/FICHA_DA_LOJA.md`](../loja/FICHA_DA_LOJA.md)**.
+copiar e colar: **[`loja/FICHA_DA_LOJA.md`](../../loja/FICHA_DA_LOJA.md)**.
 
 As duas imagens obrigatórias também já estão geradas:
 
@@ -448,7 +448,7 @@ Iniciar lançamento**. A revisão final leva mais alguns dias na primeira vez.
 
 ### Toda atualização precisa de um `versionCode` novo
 
-No `pubspec.yaml`:
+No `code/pubspec.yaml`:
 
 ```yaml
 version: 1.0.1+2

@@ -27,6 +27,12 @@ concurrency:
   group: apk-testes-${{ github.ref }}
   cancel-in-progress: true
 
+# O projeto Flutter fica em code/: todo `run` roda de lá. Nos passos `uses`
+# isso não vale, então os caminhos deles levam o prefixo code/.
+defaults:
+  run:
+    working-directory: code
+
 jobs:
   build:
     name: Compilar APK de teste
@@ -119,7 +125,7 @@ jobs:
           tag_name: ${{ steps.versao.outputs.tag }}
           name: ${{ steps.versao.outputs.titulo }}
           target_commitish: ${{ github.sha }}
-          files: entrega/*
+          files: code/entrega/*
           fail_on_unmatched_files: true
           prerelease: true
           make_latest: false

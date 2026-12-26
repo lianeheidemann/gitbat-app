@@ -1,28 +1,28 @@
 <div align="center">
 
-<img width="140" src="assets/readme/gitbat-logo.png" alt="GitBat"/>
+<img width="140" src="code/assets/readme/gitbat-logo.png" alt="GitBat"/>
 
 # GitBat
 
-<img width="460" src="assets/badge/gitbat-badges-adaptive-v10.svg"/>
+<img width="460" src="code/assets/badge/gitbat-badges-adaptive-v10.svg"/>
 
 <p align="center"><a href="https://github.com/lianeheidemann/gitbat-app/actions/workflows/ci.yml"><img height="22" alt="CI" src="https://img.shields.io/github/actions/workflow/status/lianeheidemann/gitbat-app/ci.yml?branch=main&style=flat-square&label=CI&logo=github&logoColor=white&labelColor=111A2D&color=5B9CFF"></a>&nbsp;<a href="https://github.com/lianeheidemann/gitbat-app/actions/workflows/release.yml"><img height="22" alt="Release" src="https://img.shields.io/github/actions/workflow/status/lianeheidemann/gitbat-app/release.yml?branch=main&style=flat-square&label=Release&logo=github&logoColor=white&labelColor=111A2D&color=20D5E8"></a></p>
 
 <p align="center">
   <a href="https://github.com/lianeheidemann/gitbat-app/releases/latest">
-    <img width="120" src="assets/icon/icon-download-v1.svg" width="210" alt="Download do GitBat">
+    <img width="120" src="code/assets/icon/icon-download-v1.svg" width="210" alt="Download do GitBat">
   </a>
 </p>
 
 **Create GIF, WebP and SVG content for your GitHub README<br>
 directly on Android — animated, transparent, high-resolution and offline.**
 
-<img src="assets/linha-morceguinho.svg"/>
+<img src="code/assets/linha-morceguinho.svg"/>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/interface-v2/gitbat-interface-escuro-v3.webp">
-  <source media="(prefers-color-scheme: light)" srcset="assets/interface-v2/gitbat-interface-claro-v3.webp">
-  <img alt="Telas do GitBat" src="assets/interface-v2/gitbat-interface-claro-v3.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="code/assets/interface-v2/gitbat-interface-escuro-v3.webp">
+  <source media="(prefers-color-scheme: light)" srcset="code/assets/interface-v2/gitbat-interface-claro-v3.webp">
+  <img alt="Telas do GitBat" src="code/assets/interface-v2/gitbat-interface-claro-v3.webp">
 </picture><br><br>
 
 </div>
@@ -177,13 +177,13 @@ Pre-releases named `teste-N` are test builds, not stable versions.
 
 ```bash
 git clone https://github.com/lianeheidemann/gitbat-app.git
-cd gitbat-app
+cd gitbat-app/code
 flutter pub get
 flutter test
 flutter run
 ```
 
-Release build:
+Release build (also from `code/`):
 
 ```bash
 flutter build apk --release --split-per-abi
@@ -207,20 +207,22 @@ published version.
 ### Project structure
 
 ```
-lib/
-├── main.dart
-├── app/          # theme, color palettes (palettes/), licenses,
-│                 # app-wide controllers
-├── core/         # shared code: ffmpeg, models, painting, services, ui
-└── features/     # one folder per tool
-    ├── collage/  ├── home/  ├── photo/  ├── quick_convert/
-    ├── settings/  ├── svg/  └── video/
-test/             # unit, widget and golden-pixel tests
-tool/             # icon generation, accuracy script, asset-list sync
-recursos/         # stable copies of brand art used inside the app
-assets/           # backgrounds, fonts, frames, stickers; plus icon/,
-                  # readme/ and interface-v2/ (brand art, not in the APK)
+code/             # the whole Flutter project: run `flutter` and `dart` here
+  lib/
+  ├── main.dart
+  ├── app/          # theme, color palettes (palettes/), licenses,
+  │                 # app-wide controllers
+  ├── core/         # shared code: ffmpeg, models, painting, services, ui
+  └── features/     # one folder per tool
+      ├── collage/  ├── home/  ├── photo/  ├── quick_convert/
+      ├── settings/  ├── svg/  └── video/
+  test/             # unit, widget and golden-pixel tests
+  tool/             # icon generation, accuracy script, asset-list sync
+  recursos/         # stable copies of brand art used inside the app
+  assets/           # backgrounds, fonts, frames, stickers; plus icon/,
+                    # readme/ and interface-v2/ (brand art, not in the APK)
 docs/             # en and pt-Br documentation
+loja/             # Play Store listing text and images
 ```
 
 The layout is **feature-first**: code owned by one tool stays in
@@ -230,7 +232,7 @@ shown is what gets saved.
 
 Dependencies point one way: `core/` and `app/` never import `features/`,
 and a tool never imports another one — only `home`, which opens them all.
-`test/architecture_test.dart` fails the build if that changes. The four
+`code/test/architecture_test.dart` fails the build if that changes. The four
 editors share their building blocks from `core/ui`: undo history, app
 bar actions, tabs footer, crop tab, frame tabs, the sticker and text
 layers with their handles, and the brush (`core/ui/drawing`), whose strokes
@@ -239,11 +241,11 @@ are painted by a single function for preview and export
 
 ### Adding bundled art
 
-Drop files into `assets/fonts`, `assets/frame` or `assets/sticker` and
+Drop files into `code/assets/fonts`, `code/assets/frame` or `code/assets/sticker` and
 build — they are discovered at startup. A **new sub-folder** also needs:
 
 ```bash
-python3 tool/sincronizar_assets.py
+python3 code/tool/sincronizar_assets.py
 ```
 
 CI checks this on every push.
@@ -253,7 +255,7 @@ CI checks this on every push.
 - **700+ automated tests** — size model, FFmpeg arguments, crop and frame
   geometry, collage layout and compositing (golden pixels), animation
   timeline, SVG export and editor interactions
-- `tool/medir_precisao.py` measures the size model against real FFmpeg
+- `code/tool/medir_precisao.py` measures the size model against real FFmpeg
   output; once calibrated it lands within ±1% on three of five reference
   videos
 
@@ -279,7 +281,7 @@ FFmpeg: LGPL-2.1-or-later — attribution in [`NOTICE`](NOTICE), details in
 <p align="center">Developed by <strong>Liane Heidemann</strong></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/gitbat-interface-claro-v3.png">
-  <source media="(prefers-color-scheme: light)" srcset="assets/readme/gitbat-interface-escuro-v3.png">
-  <img alt="Telas do GitBat" src="assets/readme/gitbat-interface-escuro-v3.png">
+  <source media="(prefers-color-scheme: dark)" srcset="code/assets/readme/gitbat-interface-claro-v3.png">
+  <source media="(prefers-color-scheme: light)" srcset="code/assets/readme/gitbat-interface-escuro-v3.png">
+  <img alt="Telas do GitBat" src="code/assets/readme/gitbat-interface-escuro-v3.png">
 </picture>

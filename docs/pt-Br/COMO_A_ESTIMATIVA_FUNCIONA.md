@@ -139,10 +139,10 @@ algum expoente da tabela acima merece ajuste.
 
 ## Precisão medida
 
-O modelo não é avaliado por opinião. `tool/medir_precisao.py` gera cinco
+O modelo não é avaliado por opinião. `code/tool/medir_precisao.py` gera cinco
 vídeos sintéticos que cobrem os extremos de complexidade, converte cada um
 com a mesma cadeia de filtros do app e guarda os tamanhos reais; o teste
-`test/size_estimator_medicoes_test.dart` alimenta o modelo com essas medições
+`code/test/size_estimator_medicoes_test.dart` alimenta o modelo com essas medições
 e compara a previsão com o arquivo que realmente saiu.
 
 Saída de 400×224 px, 12 FPS, 256 cores, dither equilibrado, 43,1 s
@@ -178,14 +178,14 @@ multi-thread variam de uma execução para outra e fariam o teste oscilar.
 Para refazer as medições (precisa de `ffmpeg` e `ffprobe` no PATH):
 
 ```bash
-python3 tool/medir_precisao.py
+python3 code/tool/medir_precisao.py
 ```
 
 Ele imprime a tabela e o bloco de constantes pronto para colar no teste.
 
 ## Os testes
 
-`test/size_estimator_test.dart` cobre:
+`code/test/size_estimator_test.dart` cobre:
 
 - **monotonicidade** — mexer cada controle na direção esperada muda o peso na
   direção esperada;

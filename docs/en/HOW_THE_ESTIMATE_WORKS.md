@@ -143,10 +143,10 @@ above deserves tuning.
 
 ## Measured accuracy
 
-The model isn't judged by opinion. `tool/medir_precisao.py` generates five
+The model isn't judged by opinion. `code/tool/medir_precisao.py` generates five
 synthetic videos covering the extremes of complexity, converts each one
 with the app's exact filter chain and records the real sizes; the test
-`test/size_estimator_medicoes_test.dart` feeds the model those measurements
+`code/test/size_estimator_medicoes_test.dart` feeds the model those measurements
 and compares the prediction against the file that actually came out.
 
 Output of 400×224 px, 12 FPS, 256 colors, balanced dither, 43.1 s
@@ -184,7 +184,7 @@ flaky.
 To redo the measurements (needs `ffmpeg` and `ffprobe` on the PATH):
 
 ```bash
-python3 tool/medir_precisao.py
+python3 code/tool/medir_precisao.py
 ```
 
 It prints the table and the block of constants ready to paste into the
@@ -192,7 +192,7 @@ test.
 
 ## The tests
 
-`test/size_estimator_test.dart` covers:
+`code/test/size_estimator_test.dart` covers:
 
 - **monotonicity** — moving each control in the expected direction changes
   the size in the expected direction;
