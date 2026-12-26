@@ -1,85 +1,50 @@
-# Licenses — what you need to know before publishing
+# Licenses
 
-This app uses **FFmpeg**, which is free software. That's great (you don't
-pay anything and can publish a closed-source app), but it comes with a few
-small, mandatory obligations. Ignoring them is the kind of thing that gets
-an app's removal requested.
+The app is proprietary and uses **FFmpeg**, which is free software. That is
+allowed as long as the obligations below are met.
 
-## The core point: LGPL yes, GPL no
+## The main rule: LGPL yes, GPL no
 
-FFmpeg can be built in two ways:
-
-| Variant | License | Usable in a closed-source app? |
+| FFmpeg variant | License | Usable in a closed-source app? |
 |---|---|---|
-| **LGPL** (default) | LGPL 2.1+ | ✅ Yes |
-| **GPL** (with x264, x265, xvid, vid.stab) | GPL 2+ | ❌ No — would require you to open-source the whole app |
+| Default | LGPL 2.1 or later | Yes |
+| With x264, x265, xvid or vid.stab | GPL 2 or later | No: it would require opening the app's code |
 
-This project uses the **`ffmpeg_kit_flutter_new_video`** package, which is
-an **LGPL** variant and **contains no GPL components**. That's
-intentional.
+The project uses the **`ffmpeg_kit_flutter_new_video`** package, from the LGPL
+variant, with no GPL components.
 
-Compared to the `ffmpeg_kit_flutter_new_min` package used before WebP
-export existed, `_video` additionally bundles `libwebp` (needed for the
-WebP export option), plus `dav1d`, `libvpx` and `libtheora` — all of them
-LGPL or permissively licensed, none of them GPL. `libwebp` itself is
-Google's own BSD-style-licensed library (not GPL/LGPL), so bundling it
-inside the LGPL `_video` package doesn't introduce a GPL component either.
+> **Never switch** to a package ending in `_gpl` or to the full
+> `ffmpeg_kit_flutter_new` package, which is also GPL.
 
-> ⚠️ **Never switch to the packages ending in `_gpl`** (nor to the "full"
-> `ffmpeg_kit_flutter_new`, which is GPL) without open-sourcing the app
-> under GPL. To convert to GIF you don't need any of that: the GIF encoder
-> and the `palettegen`/`paletteuse` filters are part of FFmpeg's core,
-> which is LGPL. The same goes for WebP: the `libwebp`-based encoder in
-> `_video` is LGPL/BSD, not GPL.
+No output format depends on a GPL component:
 
-If one day you want to export **MP4 with H.264**, that's where you'd run
-into this — and the way out is to use Android's hardware encoder
-(MediaCodec), not x264.
+| Output | Encoder |
+|---|---|
+| GIF | FFmpeg's own (LGPL) |
+| WebP | `libwebp` (BSD-style, by Google) |
+| MP4 (H.264) | `h264_mediacodec`, which uses Android's encoder instead of x264 |
 
-## What the LGPL requires of you
+## What the LGPL requires
 
-1. **State that you use FFmpeg and under which license.**
-   Already done: `code/lib/app/licenses.dart` registers the notice, which shows up
-   under *About → View licenses* inside the app.
+| Requirement | How it is met |
+|---|---|
+| State that you use FFmpeg and under which license | `code/lib/app/licenses.dart`, behind the *About and licenses* button on the home screen |
+| Say where to get the source code | link in the same notice |
+| Allow the library to be replaced | FFmpeg ships in the APK as a dynamic library (`.so`) |
+| Publish changes made to FFmpeg | there are none |
 
-2. **Point to where to get FFmpeg's source code.**
-   Also in the same notice, with a link to the official repository.
+Don't remove the `registerThirdPartyLicenses()` call from `main.dart` or the
+*About and licenses* button. Breaking the license can get the app removed from
+the store.
 
-3. **Allow the library to be replaced.**
-   Automatically satisfied: FFmpeg is bundled in the APK as a dynamic
-   library (`.so`), not compiled into your code.
+## Dependencies
 
-4. **Don't modify FFmpeg** — or, if you do, publish the modifications.
-   You aren't modifying anything.
-
-In other words: the work is already done in the code. Just **don't
-remove** the call to `registerThirdPartyLicenses()` in `main.dart`, nor
-the *About* button on the home screen.
-
-## Where the Play Store looks at this
-
-Google doesn't automatically verify code licensing, but:
-
-- the **intellectual property** policy lets authors report apps that
-  violate the license;
-- complaints of this kind usually come from people who follow open-source
-  projects, and FFmpeg has a track record of calling this out publicly
-  (the project's "hall of shame");
-- the consequence is the app's removal and, on repeat offenses, the
-  developer account being shut down.
-
-The cost of being compliant is a licenses screen. It's worth it.
-
-## The other dependencies
-
-All with permissive licenses, with no obligations beyond the automatic
-notice Flutter already generates under *View licenses*:
+Flutter lists all of them automatically on the licenses screen.
 
 | Package | License |
 |---|---|
-| `flutter` and official packages (`video_player`, `path_provider`, `share_plus`) | BSD-3-Clause |
-| `file_picker` | MIT |
-| `gal` | MIT |
+| Flutter, `video_player`, `path_provider`, `shared_preferences`, `share_plus`, `gal` | BSD-3-Clause |
+| `file_picker`, `flutter_svg`, `flutter_colorpicker`, `xml` | MIT |
 | `ffmpeg_kit_flutter_new_video` | LGPL-3.0 |
-| FFmpeg (binary) | LGPL-2.1-or-later |
-| `libwebp` (bundled inside the FFmpeg binary) | BSD-style (Google) |
+| FFmpeg (binary) | LGPL-2.1 or later |
+| `libwebp` (inside the FFmpeg binary) | BSD-style |
