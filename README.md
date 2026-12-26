@@ -130,14 +130,18 @@ assets/           # README and social preview art, icon sources, old versions
 docs/             # documentation (en, pt-Br) and Play Store material (loja)
 ```
 
+How the code works, in Portuguese: [`code/README.md`](code/README.md).
+
 - `core/` and `app/` never import `features/`, and only `home` opens the other
   tools. `code/test/architecture_test.dart` enforces it.
 - Preview and export share the same painters, so what you see is what is saved.
 
 ### Adding bundled art
 
-Drop files into `code/assets/background`, `fonts`, `frame` or `sticker`. For a
-**new subfolder**, also run `python3 code/tool/sincronizar_assets.py`.
+Drop files into `code/assets/fonts`, `frame` or `sticker`. For a **new
+subfolder**, also run `python3 code/tool/sincronizar_assets.py`. A background
+also needs an entry in
+`code/lib/features/collage/models/background_image.dart`.
 
 ### Workflows
 
