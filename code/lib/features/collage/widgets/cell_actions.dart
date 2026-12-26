@@ -15,6 +15,7 @@ import '../models/collage_layout.dart';
 import '../models/collage_cell.dart';
 import '../models/collage_defaults.dart';
 import '../models/collage_settings.dart';
+import '../../../core/services/image_decoding.dart';
 import 'panels/collage_panel_actions.dart';
 
 /// Ações de uma célula da montagem: o menu de contexto e o que cada item
@@ -275,17 +276,7 @@ Future<void> pickPhotoForCell(
     if (path == null) return;
 
     final bytes = await File(path).readAsBytes();
-    final codec = await ui.instantiateImageCodec(bytes);
-    final int width;
-    final int height;
-    try {
-      final frame = await codec.getNextFrame();
-      width = frame.image.width;
-      height = frame.image.height;
-      frame.image.dispose();
-    } finally {
-      codec.dispose();
-    }
+    final image = await readImageInfo(bytes);
 
     final cell = settings().cells[index];
     // O estilo compartilhado entra por cima: uma foto escolhida depois
@@ -295,8 +286,8 @@ Future<void> pickPhotoForCell(
       cell
           .copyWith(
             photoPath: path,
-            photoWidth: width,
-            photoHeight: height,
+            photoWidth: image.width,
+            photoHeight: image.height,
             clearManualCrop: true,
             // O desenho era da foto que saiu.
             drawing: DrawingLayer.empty,

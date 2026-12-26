@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +19,7 @@ import '../quick_convert/quick_convert_page.dart';
 import '../settings/settings_page.dart';
 import '../svg/svg_edit_page.dart';
 import '../../app/editor_defaults.dart';
+import '../../core/services/image_decoding.dart';
 
 /// Tela inicial: apresenta o app e deixa o usuário escolher um vídeo para
 /// começar a edição.
@@ -113,14 +113,13 @@ class _HomePageState extends State<HomePage> {
       }
 
       final bytes = await File(path).readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes);
+      final image = await readImageInfo(bytes);
       // "Editar imagem" só sabe desenhar uma foto parada — um GIF/WebP
       // animado decodificaria normalmente (é só imagem pra esse codec), mas
       // ia perder o resto dos quadros em silêncio, virando uma foto parada
       // sem ninguém pedir isso. Vídeo nem chega aqui: o próprio
       // `FileType.image` do seletor de mídia já filtra por conta própria.
-      if (codec.frameCount > 1) {
-        codec.dispose();
+      if (image.frames > 1) {
         if (mounted) {
           setState(() {
             _loading = false;
@@ -132,13 +131,11 @@ class _HomePageState extends State<HomePage> {
         }
         return;
       }
-      final frame = await codec.getNextFrame();
       final photo = PhotoInfo(
         path: path,
-        width: frame.image.width,
-        height: frame.image.height,
+        width: image.width,
+        height: image.height,
       );
-      frame.image.dispose();
       if (!mounted) return;
 
       setState(() => _loading = false);
@@ -303,16 +300,10 @@ class _HomePageState extends State<HomePage> {
         final path = file.path;
         if (path == null) continue;
         final bytes = await File(path).readAsBytes();
-        final codec = await ui.instantiateImageCodec(bytes);
-        final frame = await codec.getNextFrame();
+        final image = await readImageInfo(bytes);
         photos.add(
-          PhotoInfo(
-            path: path,
-            width: frame.image.width,
-            height: frame.image.height,
-          ),
+          PhotoInfo(path: path, width: image.width, height: image.height),
         );
-        frame.image.dispose();
       }
       if (!mounted) return;
 

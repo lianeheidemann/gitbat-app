@@ -12,6 +12,7 @@ import '../painting/overlay_painting.dart' show paintCollageTextBackground;
 import 'font_picker_sheet.dart';
 import 'text_style_controls.dart';
 import '../../app/editor_defaults.dart';
+import 'dispose_guard.dart';
 
 /// Caixas de texto arrastáveis sobre uma prévia — mesma interação e mesmo
 /// visual da aba "Texto" de `CollagePage` (arrastar/pinçar move e redimensiona,
@@ -24,7 +25,7 @@ import '../../app/editor_defaults.dart';
 /// lista de [CollageTextItem] continua sendo dona de quem chama (mesmo
 /// princípio de `FrameSettings.texts`/`ConversionSettings.frame.texts`, que
 /// ficam vivos junto do resto do projeto enquanto o app roda).
-class TextOverlayController extends ChangeNotifier {
+class TextOverlayController extends ChangeNotifier with DisposeGuard {
   String? selectedId;
   String? editingId;
   final textController = TextEditingController();

@@ -15,6 +15,7 @@ import '../../../core/models/photo_info.dart';
 import '../../../core/painting/drawing_painting.dart';
 import '../../../core/painting/frame_painter.dart';
 import '../../../core/painting/overlay_painting.dart';
+import '../../../core/services/image_decoding.dart';
 
 /// Compõe uma [PhotoInfo] com a [FrameSettings] escolhida (moldura
 /// procedural ou moldura de imagem) num PNG final, com `dart:ui`/[Canvas]
@@ -403,12 +404,8 @@ Future<void> _drawPicture(
   }
 }
 
-Future<ui.Image> _decodeImageFile(String path) async {
-  final bytes = await File(path).readAsBytes();
-  final codec = await ui.instantiateImageCodec(bytes);
-  final frame = await codec.getNextFrame();
-  return frame.image;
-}
+Future<ui.Image> _decodeImageFile(String path) async =>
+    decodeFirstFrame(await File(path).readAsBytes());
 
 /// Retângulo de origem que, desenhado no destino `dstW`×`dstH`, cobre todo
 /// o destino recortando o excedente do maior eixo — o "cover" do

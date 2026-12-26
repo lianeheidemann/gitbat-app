@@ -146,7 +146,7 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
   /// O FFprobe trata uma foto parada (JPG/PNG/...) como um "vídeo" de um
   /// quadro só (por isso `probe()` não rejeita), mas converter isso para
   /// vídeo de verdade (MP4) não faz sentido e falha no FFmpeg — o app já
-  /// tem uma tela própria para fotos ("Colocar moldura"). Mesma checagem de
+  /// tem uma tela própria para fotos ("Editar imagem"). Mesma checagem de
   /// `frameCount` que `home_page.dart._pickPhoto` usa, só que invertida
   /// (aqui rejeita a estática, lá rejeitava a animada).
   Future<bool> _isStaticImage(String path) async {
@@ -216,7 +216,7 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
         if (mounted) setState(() => _loading = false);
         _showPickError(
           tr(
-            'Essa é uma foto parada, sem vídeo ou animação. "Converter formato" é para vídeos, GIF ou WebP animado — para fotos, use "Colocar moldura" na tela inicial.',
+            'Essa é uma foto parada, sem vídeo ou animação. "Converter formato" é para vídeos, GIF ou WebP animado — para fotos, use "Editar imagem" na tela inicial.',
             'This is a still photo, with no video or animation. "Convert format" is for videos, GIFs or animated WebPs — for photos, use "Edit image" on the home screen.',
           ),
         );
@@ -256,7 +256,7 @@ class _QuickConvertPageState extends State<QuickConvertPage> {
         _structure = structure;
         _decoration = _initialDecoration();
       });
-      _loadThumbnail(video);
+      unawaited(_loadThumbnail(video));
     } on FfmpegException catch (e) {
       if (mounted) setState(() => _loading = false);
       _showPickError(e.message);

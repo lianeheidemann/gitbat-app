@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../models/frame_settings.dart';
+import '../services/image_decoding.dart';
 
 /// Geometria de uma moldura já calculada para um [Size] específico: raio de
 /// canto externo/interno, espessura em pixels e o retângulo onde o
@@ -201,9 +202,7 @@ Future<Uint8List> rasterizeImportedImage(
   int height,
 ) async {
   final bytes = await File(filePath).readAsBytes();
-  final codec = await ui.instantiateImageCodec(bytes);
-  final frame = await codec.getNextFrame();
-  final image = frame.image;
+  final image = await decodeFirstFrame(bytes);
   try {
     return await rasterizeCanvas(width, height, (canvas, size) {
       final paint = Paint()..filterQuality = FilterQuality.high;

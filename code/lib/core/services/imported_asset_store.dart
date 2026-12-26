@@ -1,7 +1,7 @@
 import '../../app/language_controller.dart';
+import 'image_decoding.dart';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -253,22 +253,16 @@ class ImportedAssetStore {
   Future<double> _rasterAspectRatio(String path) async {
     try {
       final bytes = await File(path).readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes);
-      final frame = await codec.getNextFrame();
-      final image = frame.image;
-      try {
-        if (image.width <= 0 || image.height <= 0) {
-          throw ImportedAssetException(
-            tr(
-              'Esta imagem não tem um tamanho válido.',
-              'This image has no valid size.',
-            ),
-          );
-        }
-        return image.width / image.height;
-      } finally {
-        image.dispose();
+      final image = await readImageInfo(bytes);
+      if (image.width <= 0 || image.height <= 0) {
+        throw ImportedAssetException(
+          tr(
+            'Esta imagem não tem um tamanho válido.',
+            'This image has no valid size.',
+          ),
+        );
       }
+      return image.width / image.height;
     } on ImportedAssetException {
       rethrow;
     } catch (_) {

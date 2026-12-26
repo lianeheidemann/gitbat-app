@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gitbat/core/models/collage_text.dart';
+import 'package:gitbat/core/services/imported_font_store.dart';
+import 'package:gitbat/core/ui/sticker_library.dart';
 import 'package:gitbat/core/ui/text_overlay_editor.dart';
 
 // O painel da aba "Texto" de Editar imagem, Editar vídeo e Editar SVG.
@@ -67,6 +69,17 @@ void main() {
     expect(copy.rotation, _styled.rotation);
     expect(copy.centerX, 1.0, reason: 'não sai da área');
     expect(copy.centerY, closeTo(0.55, 1e-9));
+  });
+
+  test('fontes e stickers que carregam depois de fechar não dão erro', () {
+    TextOverlayController()
+      ..dispose()
+      ..addImportedFont(
+        const ImportedFont(id: 'f', label: 'F', family: 'F', filePath: 'f'),
+      );
+    StickerLibrary()
+      ..dispose()
+      ..openFolder('x');
   });
 
   group('editando um texto', () {

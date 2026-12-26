@@ -5,6 +5,7 @@ import '../models/collage_sticker.dart';
 import '../models/sticker_catalog.dart';
 import '../services/imported_asset_store.dart';
 import '../services/sticker_folder_store.dart';
+import 'dispose_guard.dart';
 import 'app_message.dart';
 import 'dialog_title.dart';
 import 'stickers_panel.dart';
@@ -14,7 +15,7 @@ import 'text_input_dialog.dart';
 /// criadas pela pessoa e os stickers que ela importou. O mesmo estado na
 /// Montagem e nos outros editores (onde `StickerOverlayController` estende
 /// esta classe).
-class StickerLibrary extends ChangeNotifier {
+class StickerLibrary extends ChangeNotifier with DisposeGuard {
   static const _stickerStore = ImportedAssetStore(ImportedAssetKind.sticker);
   static const _folderStore = StickerFolderStore();
 

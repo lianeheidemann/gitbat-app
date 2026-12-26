@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/image_frame.dart';
 import '../painting/frame_painter.dart' show rasterizeCanvas;
+import 'image_decoding.dart';
 
 /// Erro ao importar uma imagem de moldura própria — mensagem já pronta em
 /// português para mostrar ao usuário.
@@ -225,9 +226,7 @@ Future<SvgFrameMeasurement> measureSvgFrame(BytesLoader loader) async {
       },
     );
 
-    final codec = await ui.instantiateImageCodec(pngBytes);
-    final frame = await codec.getNextFrame();
-    final image = frame.image;
+    final image = await decodeFirstFrame(pngBytes);
     try {
       final raw = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
       if (raw == null) {
