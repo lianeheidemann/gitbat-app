@@ -57,11 +57,11 @@ String labelFromFileName(String path) {
 
   name = name.replaceFirst(RegExp(r'^\d+[-_]'), '');
   name = name.replaceAll(RegExp(r'[_\-.]+'), ' ');
-  // Só onde uma minúscula (ou dígito) encosta numa maiúscula: sem isto,
-  // "GitHub" viraria "Git Hub".
-  name = name.replaceAllMapped(
-    RegExp(r'([a-z0-9])([A-Z])'),
-    (m) => '${m[1]} ${m[2]}',
+  // Só onde uma minúscula encosta numa maiúscula, ou um dígito numa palavra:
+  // "2P" sozinho (da fonte "Press Start 2P") continua junto.
+  name = name.replaceAll(
+    RegExp(r'(?<=[a-z])(?=[A-Z])|(?<=[0-9])(?=[A-Z][a-z])'),
+    ' ',
   );
   name = name.replaceAll(RegExp(r'\s+'), ' ').trim();
 

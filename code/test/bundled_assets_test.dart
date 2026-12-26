@@ -28,6 +28,7 @@ void main() {
     test('separa palavras grudadas em maiúscula', () {
       expect(labelFromFileName('PlayfairDisplay.ttf'), 'Playfair Display');
       expect(labelFromFileName('SpaceMono.ttf'), 'Space Mono');
+      expect(labelFromFileName('PressStart_2P.ttf'), 'Press Start 2P');
     });
 
     test('não quebra sigla no meio da palavra', () {
@@ -112,6 +113,19 @@ void main() {
       expect(families, contains('Bebas Neue'));
       expect(families, contains('Space Mono'));
       expect(families, contains('Pacifico'));
+      // O nome vai para o SVG exportado: tem que ser o oficial da fonte.
+      expect(
+        families,
+        containsAll([
+          'Abril Fatface',
+          'Anton',
+          'Audiowide',
+          'Bangers',
+          'Creepster',
+          'Patrick Hand',
+          'Press Start 2P',
+        ]),
+      );
     });
   });
 }

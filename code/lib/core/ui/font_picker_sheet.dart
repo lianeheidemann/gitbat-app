@@ -24,6 +24,8 @@ void showFontPickerSheet(
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (sheetContext) => SafeArea(
       top: false,
       child: Padding(
@@ -37,48 +39,53 @@ void showFontPickerSheet(
               style: Theme.of(sheetContext).textTheme.titleMedium,
             ),
             const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final font in bundledCollageFonts)
-                  CollageFontThumb(
-                    family: font.$1,
-                    label: trKey(font.$2),
-                    selected: selectedFamily == font.$1,
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      onSelected(font.$1);
-                    },
-                  ),
-                // As importadas ficam na mesma grade das embutidas.
-                for (final font in importedFonts)
-                  CollageFontThumb(
-                    family: font.family,
-                    label: font.label,
-                    selected: selectedFamily == font.family,
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      onSelected(font.family);
-                    },
-                    onLongPress: onRemoveImported == null
-                        ? null
-                        : () {
-                            Navigator.of(sheetContext).pop();
-                            onRemoveImported(font);
-                          },
-                  ),
-                CollageFontThumb(
-                  family: null,
-                  label: tr('Importar', 'Import'),
-                  selected: false,
-                  icon: Icons.font_download_outlined,
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    onImport();
-                  },
+            // Rola quando as fontes não cabem na altura da folha.
+            Flexible(
+              child: SingleChildScrollView(
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final font in bundledCollageFonts)
+                      CollageFontThumb(
+                        family: font.$1,
+                        label: trKey(font.$2),
+                        selected: selectedFamily == font.$1,
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          onSelected(font.$1);
+                        },
+                      ),
+                    // As importadas ficam na mesma grade das embutidas.
+                    for (final font in importedFonts)
+                      CollageFontThumb(
+                        family: font.family,
+                        label: font.label,
+                        selected: selectedFamily == font.family,
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          onSelected(font.family);
+                        },
+                        onLongPress: onRemoveImported == null
+                            ? null
+                            : () {
+                                Navigator.of(sheetContext).pop();
+                                onRemoveImported(font);
+                              },
+                      ),
+                    CollageFontThumb(
+                      family: null,
+                      label: tr('Importar', 'Import'),
+                      selected: false,
+                      icon: Icons.font_download_outlined,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        onImport();
+                      },
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ],
         ),

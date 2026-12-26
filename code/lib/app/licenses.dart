@@ -43,5 +43,25 @@ void registerThirdPartyLicenses() {
       'permissiva estilo BSD (não é GPL nem LGPL).\n\n'
       'Código-fonte: https://chromium.googlesource.com/webm/libwebp',
     );
+
+    yield const LicenseEntryWithLineBreaks(
+      ['Fontes do texto'],
+      'Fontes incluídas sem modificações, todas sob a SIL Open Font License '
+      '1.1 (https://openfontlicense.org), obtidas do Google Fonts '
+      '(https://github.com/google/fonts):\n\n'
+      'Abril Fatface — Copyright (c) 2011, TypeTogether\n\n'
+      'Anton — Copyright 2020 The Anton Project Authors\n\n'
+      'Audiowide — Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic\n\n'
+      'Bangers — Copyright 2010 The Bangers Project Authors\n\n'
+      'Bebas Neue — Copyright 2019 The Bebas Neue Project Authors\n\n'
+      'Creepster — Copyright (c) 2011, Font Diner, Inc\n\n'
+      'Pacifico — Copyright 2018 The Pacifico Project Authors\n\n'
+      'Patrick Hand — Copyright (c) 2010-2012 Patrick Wagesreiter\n\n'
+      'Playfair Display — Copyright 2017 The Playfair Display Project '
+      'Authors\n\n'
+      'Poppins — Copyright 2020 The Poppins Project Authors\n\n'
+      'Press Start 2P — Copyright 2012 The Press Start 2P Project Authors\n\n'
+      'Space Mono — Copyright 2016 The Space Mono Project Authors',
+    );
   });
 }

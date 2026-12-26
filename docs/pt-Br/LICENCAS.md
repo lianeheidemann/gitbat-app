@@ -47,3 +47,7 @@ O Flutter lista todas automaticamente na tela de licenças.
 | `ffmpeg_kit_flutter_new_video` | LGPL-3.0 |
 | FFmpeg (binário) | LGPL-2.1 ou posterior |
 | `libwebp` (dentro do binário do FFmpeg) | estilo BSD |
+| Fontes de `code/assets/fonts` | SIL Open Font License 1.1 |
+
+Ao incluir uma fonte nova no app, acrescente o autor em
+`code/lib/app/licenses.dart`.
