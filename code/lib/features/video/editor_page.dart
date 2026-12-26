@@ -13,6 +13,8 @@ import '../../core/ffmpeg/ffmpeg_service.dart';
 import '../../core/services/imported_frame_store.dart';
 import '../../core/services/size_estimator.dart';
 import 'converting_page.dart';
+import 'video_labels.dart';
+import 'widgets/preview_timeline.dart';
 import '../../core/ui/app_bar_title.dart';
 import '../../core/ui/app_message.dart';
 import '../../core/ui/checkerboard_background.dart';
@@ -563,7 +565,13 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
       children: [
         preview,
         const SizedBox(height: 10),
-        _previewTimelineOverlay(player),
+        PreviewTimeline(
+          player: player,
+          durationSeconds: _video.durationSeconds,
+          startSeconds: _settings.startSeconds,
+          endSeconds: _settings.endSeconds,
+          onSeek: _seekPreview,
+        ),
       ],
     );
   }
@@ -630,22 +638,6 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
   /// da janela — ver [FrameSettings.finalTransform].
   Widget _rotatedForOutput(Widget preview) =>
       applyOutputTransform(_settings.finalTransform, preview);
-
-  /// Cartão escuro da linha do tempo, exibido abaixo do vídeo (e de
-  /// qualquer moldura) para preservar a leitura e os gestos em todas as
-  /// opções.
-  Widget _previewTimelineOverlay(VideoPlayerController player) {
-    return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(22)),
-      child: ColoredBox(
-        // Escuro no tema escuro; no claro, a superfície clara do tema.
-        color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xF0000000)
-            : Theme.of(context).colorScheme.surfaceContainerHighest,
-        child: _previewTimeline(player),
-      ),
-    );
-  }
 
   /// Proporção do conteúdo que vai para dentro da moldura: a da janela de
   /// recorte quando há uma, senão a do vídeo inteiro. É a mesma base de
@@ -1055,147 +1047,6 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
     );
   }
 
-  /// Barra de progresso do vídeo com o trecho selecionado destacado; toca
-  /// em qualquer ponto para pular a prévia para lá, e volta ao início do
-  /// trecho automaticamente quando a reprodução passa do fim selecionado.
-  Widget _previewTimeline(VideoPlayerController player) {
-    return AnimatedBuilder(
-      animation: player,
-      builder: (context, _) {
-        final duration = _video.durationSeconds <= 0
-            ? 1.0
-            : _video.durationSeconds;
-        final current = player.value.position.inMilliseconds / 1000.0;
-        final start = (_settings.startSeconds / duration).clamp(0.0, 1.0);
-        final end = (_settings.endSeconds / duration).clamp(0.0, 1.0);
-        final position = (current / duration).clamp(0.0, 1.0);
-
-        if (player.value.isPlaying && current >= _settings.endSeconds) {
-          WidgetsBinding.instance.addPostFrameCallback((_) async {
-            if (!mounted) return;
-            await player.seekTo(
-              Duration(milliseconds: (_settings.startSeconds * 1000).round()),
-            );
-          });
-        }
-
-        // Cor dos traços e textos: branca no cartão escuro, a do tema no
-        // claro.
-        final fg = Theme.of(context).brightness == Brightness.dark
-            ? Colors.white
-            : Theme.of(context).colorScheme.onSurface;
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-          child: Column(
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth;
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (details) {
-                      final ratio = (details.localPosition.dx / width).clamp(
-                        0.0,
-                        1.0,
-                      );
-                      _seekPreview(ratio * duration);
-                    },
-                    child: SizedBox(
-                      height: 24,
-                      child: Stack(
-                        alignment: Alignment.centerLeft,
-                        children: [
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            child: Container(
-                              height: 5,
-                              decoration: BoxDecoration(
-                                color: fg.withValues(alpha: 0.24),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: width * start,
-                            width: width * (end - start),
-                            child: Container(
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.primary,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: (width - 3) * position,
-                            child: Container(
-                              width: 3,
-                              height: 16,
-                              decoration: BoxDecoration(
-                                color: fg,
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: (width - 2) * start,
-                            child: Container(
-                              width: 2,
-                              height: 18,
-                              color: fg.withValues(alpha: 0.7),
-                            ),
-                          ),
-                          Positioned(
-                            left: (width - 2) * end,
-                            child: Container(
-                              width: 2,
-                              height: 18,
-                              color: fg.withValues(alpha: 0.7),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    _formatSeconds(_settings.startSeconds),
-                    style: TextStyle(
-                      color: fg.withValues(alpha: 0.7),
-                      fontSize: 12,
-                    ),
-                  ),
-                  Text(
-                    tr(
-                      'Atual ${_formatSeconds(current.clamp(0, duration).toDouble())}',
-                      'Now ${_formatSeconds(current.clamp(0, duration).toDouble())}',
-                    ),
-                    style: TextStyle(
-                      color: fg.withValues(alpha: 0.54),
-                      fontSize: 11,
-                    ),
-                  ),
-                  Text(
-                    _formatSeconds(_settings.endSeconds),
-                    style: TextStyle(
-                      color: fg.withValues(alpha: 0.7),
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   /// Seção com o slider de intervalo (início/fim) do trecho a converter.
   LabeledSection _durationSection() {
     final start = _settings.startSeconds;
@@ -1213,7 +1064,7 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
             max: _video.durationSeconds,
             divisions: (_video.durationSeconds * 10).round().clamp(1, 2000),
             values: RangeValues(start, end),
-            labels: RangeLabels(_formatSeconds(start), _formatSeconds(end)),
+            labels: RangeLabels(formatSeconds(start), formatSeconds(end)),
             onChangeStart: (_) => pushUndoCheckpoint(),
             onChanged: (values) {
               if (values.end - values.start < 0.2) return;
@@ -1228,8 +1079,8 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
             onChangeEnd: (values) => _seekPreview(values.start),
           ),
           const SizedBox(height: 4),
-          _metricRow(tr('Início', 'Start'), _formatSeconds(start)),
-          _metricRow(tr('Fim', 'End'), _formatSeconds(end)),
+          _metricRow(tr('Início', 'Start'), formatSeconds(start)),
+          _metricRow(tr('Fim', 'End'), formatSeconds(end)),
           _metricRow(
             tr('Duração total', 'Total duration'),
             '${_settings.sourceDurationSeconds.toStringAsFixed(1)} s',
@@ -1262,7 +1113,7 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
     icon: Icons.crop_rounded,
     title: tr('Formato da janela', 'Window shape'),
     value: cropLabel,
-    originalValue: _ratioLabel(_video.width, _video.height),
+    originalValue: ratioLabel(_video.width, _video.height),
     child: buildCropTabPanel(),
   );
 
@@ -1293,8 +1144,8 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
     return LabeledSection(
       icon: Icons.speed_rounded,
       title: tr('Velocidade', 'Speed'),
-      value: '${_formatSpeed(_settings.speed)}x',
-      originalValue: '${_formatSpeed(1.0)}x',
+      value: '${formatSpeed(_settings.speed)}x',
+      originalValue: '${formatSpeed(1.0)}x',
       child: Column(
         children: [
           Slider(
@@ -1302,7 +1153,7 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
             max: max,
             divisions: ((max - min) / 0.05).round(),
             value: speed,
-            label: '${_formatSpeed(speed)}x',
+            label: '${formatSpeed(speed)}x',
             onChangeStart: (_) => pushUndoCheckpoint(),
             onChanged: (value) {
               _update(_settings.copyWith(speed: value), pushUndo: false);
@@ -1313,11 +1164,11 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${_formatSpeed(min)}x',
+                '${formatSpeed(min)}x',
                 style: const TextStyle(color: Colors.white70, fontSize: 12),
               ),
               Text(
-                '${_formatSpeed(max)}x',
+                '${formatSpeed(max)}x',
                 style: const TextStyle(color: Colors.white70, fontSize: 12),
               ),
             ],
@@ -1559,16 +1410,6 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
     );
   }
 
-  /// Agrupa subseções relacionadas em um card levemente destacado do fundo,
-  /// como em "Suavização de cor" + "Paleta", "Repetir para sempre" e "Fundo
-  /// transparente".
-  ///
-  /// É um [Material], não um [Container] com `BoxDecoration`: os
-  /// [SwitchListTile] que moram aqui dentro pintam fundo e ondulação de
-  /// toque no [Material] mais próximo, e uma caixa decorada no meio do
-  /// caminho esconderia esses efeitos (o framework chega a avisar disso em
-  /// tempo de execução).
-
   /// Linha "rótulo à esquerda, valor à direita" usada nos resumos de seção.
   Widget _metricRow(String label, String value) {
     final theme = Theme.of(context);
@@ -1593,35 +1434,5 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
         ],
       ),
     );
-  }
-
-  /// Formata segundos como "Ns" ou "Mm Ns" quando passa de um minuto.
-  static String _formatSeconds(double seconds) {
-    final minutes = seconds ~/ 60;
-    final rest = seconds - minutes * 60;
-    return minutes > 0
-        ? '${minutes}m ${rest.toStringAsFixed(1)}s'
-        : '${rest.toStringAsFixed(1)}s';
-  }
-
-  /// Formata a velocidade com no máximo duas casas decimais, sem zeros
-  /// desnecessários (1 em vez de 1.00, 1.5 em vez de 1.50). Arredondar antes
-  /// de formatar evita artefatos de ponto flutuante vindos dos passos do
-  /// slider (ex.: 1.9500000000000002).
-  static String _formatSpeed(double speed) {
-    final rounded = (speed * 100).round() / 100;
-    if (rounded == rounded.roundToDouble()) return '${rounded.round()}';
-    var text = rounded.toStringAsFixed(2);
-    if (text.endsWith('0')) text = text.substring(0, text.length - 1);
-    return text;
-  }
-
-  /// Reduz "largura×altura" para a proporção "W:H" mais simples (ex.:
-  /// 1920×1080 → 16:9), usado para mostrar o formato original do vídeo.
-  static String _ratioLabel(int width, int height) {
-    if (width <= 0 || height <= 0) return '$width×$height';
-    int gcd(int a, int b) => b == 0 ? a : gcd(b, a % b);
-    final g = gcd(width, height);
-    return '${width ~/ g}:${height ~/ g}';
   }
 }
