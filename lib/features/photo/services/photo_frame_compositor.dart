@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../core/models/canvas_window.dart';
 import '../../../core/models/crop_rect.dart';
 import '../../../core/models/frame_settings.dart';
 import '../../../core/models/image_frame.dart';
@@ -51,7 +52,8 @@ Future<Uint8List> composeFramedPhoto({
 
 /// Moldura procedural (ou nenhuma): canvas no tamanho da janela escolhida na
 /// aba "Recorte" (`frame.crop`), ou no tamanho nativo da foto quando nenhuma
-/// foi escolhida ("Original"). Sem nenhum passo assíncrono no meio, pode usar
+/// foi escolhida ("Original") — mais a sobra em volta pedida na aba "Tamanho"
+/// (`frame.canvasWindow`). Sem nenhum passo assíncrono no meio, pode usar
 /// [rasterizeCanvas] direto, igual a [FramePainter.rasterize].
 Future<Uint8List> _composeProcedural(
   PhotoInfo photo,
@@ -64,15 +66,21 @@ Future<Uint8List> _composeProcedural(
 
   // O giro é o último passo: o canvas já sai com os lados trocados, mas
   // tudo abaixo continua desenhando na orientação original da foto — por
-  // isso `size` vem do recorte, não do canvas.
+  // isso `size` vem da janela, não do canvas.
   // Sem moldura de imagem, `finalTransform` é o próprio giro da aba
   // "Girar": a borda acompanha a foto.
-  final (canvasWidth, canvasHeight) = transformedCanvasSize(
-    frame.finalTransform,
+  final window = frame.canvasWindow ?? const CanvasWindow.free();
+  final (windowWidth, windowHeight) = window.outputSize(
     crop.width,
     crop.height,
   );
-  final size = Size(crop.width.toDouble(), crop.height.toDouble());
+  final photoInWindow = window.contentRect(crop.width, crop.height);
+  final (canvasWidth, canvasHeight) = transformedCanvasSize(
+    frame.finalTransform,
+    windowWidth,
+    windowHeight,
+  );
+  final size = Size(windowWidth.toDouble(), windowHeight.toDouble());
   final stickers = await _stickerLayer(size, frame);
 
   try {
@@ -111,21 +119,30 @@ Future<Uint8List> _composeProcedural(
       }
       canvas.save();
       canvas.clipRRect(geometry.contentClip);
+      // Dentro da borda, a foto ocupa a mesma fração que ocupa na janela —
+      // tudo, quando a aba "Tamanho" não foi usada.
+      final inner = geometry.contentRect;
+      final photoRect = Rect.fromLTWH(
+        inner.left + photoInWindow.left * (inner.width / size.width),
+        inner.top + photoInWindow.top * (inner.height / size.height),
+        photoInWindow.width * (inner.width / size.width),
+        photoInWindow.height * (inner.height / size.height),
+      );
       final coverSrc = _coverSrcRect(
         crop.width.toDouble(),
         crop.height.toDouble(),
-        geometry.contentRect.width,
-        geometry.contentRect.height,
+        photoRect.width,
+        photoRect.height,
       );
       final srcRect = coverSrc.shift(
         Offset(crop.x.toDouble(), crop.y.toDouble()),
       );
       // Posição livre (arrastar/pinçar/girar na prévia), em volta da janela.
-      frame.placement.applyTo(canvas, geometry.contentRect);
+      frame.placement.applyTo(canvas, inner);
       canvas.drawImageRect(
         image,
         srcRect,
-        geometry.contentRect,
+        photoRect,
         Paint()
           ..filterQuality = FilterQuality.high
           // Só a foto leva o ajuste de cor: a moldura e o fundo são pintados

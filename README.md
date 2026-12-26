@@ -71,6 +71,8 @@ FFmpeg — the app has **no internet permission**.
 
 ### Edit image
 
+- **Tamanho** (size) — widens or lengthens the canvas around the image by
+  aspect ratio, slider or pixels, without cropping or resizing the image
 - **Borda** (procedural border) and **Moldura** (bundled or imported phone
   mockups, with automatic window detection)
 - Content fit — auto, fill, or zoom with a background color

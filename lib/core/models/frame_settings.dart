@@ -1,5 +1,6 @@
 import 'dart:ui' show Color;
 
+import 'canvas_window.dart';
 import 'collage_sticker.dart';
 import 'collage_text.dart';
 import 'color_adjustments.dart';
@@ -117,6 +118,7 @@ class FrameSettings {
     this.contentZoom = defaultContentZoom,
     this.adjustments = ColorAdjustments.neutral,
     this.crop,
+    this.canvasWindow,
     this.texts = const [],
     this.stickers = const [],
     this.outputTransform = OutputTransform.identity,
@@ -184,6 +186,13 @@ class FrameSettings {
   /// arte ([ContentFitMode]); sem moldura de imagem, é a própria janela do
   /// canvas final — em `PhotoFramePage` e em `photo_frame_compositor.dart`.
   final CropRect? crop;
+
+  /// Janela em volta da foto já recortada, da aba "Tamanho" de "Editar
+  /// imagem" — `null` mantém o resultado do tamanho dela. A borda, o fundo,
+  /// os stickers e os textos valem para a janela inteira. Sem efeito com
+  /// moldura de imagem, que tem canvas próprio; o vídeo não oferece a aba e
+  /// nunca preenche.
+  final CanvasWindow? canvasWindow;
 
   /// Caixas de texto sobrepostas à foto/moldura já composta — mesmo modelo e
   /// mesma interação de arrastar/pinçar/girar da aba "Texto" de `CollagePage`
@@ -332,6 +341,8 @@ class FrameSettings {
     ColorAdjustments? adjustments,
     CropRect? crop,
     bool clearCrop = false,
+    CanvasWindow? canvasWindow,
+    bool clearCanvasWindow = false,
     List<CollageTextItem>? texts,
     List<CollageSticker>? stickers,
     OutputTransform? outputTransform,
@@ -354,6 +365,9 @@ class FrameSettings {
       contentZoom: contentZoom ?? this.contentZoom,
       adjustments: adjustments ?? this.adjustments,
       crop: clearCrop ? null : (crop ?? this.crop),
+      canvasWindow: clearCanvasWindow
+          ? null
+          : (canvasWindow ?? this.canvasWindow),
       texts: texts ?? this.texts,
       stickers: stickers ?? this.stickers,
       outputTransform: outputTransform ?? this.outputTransform,

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/models/aspect_preset.dart';
+import '../../core/models/canvas_window.dart';
 import '../../core/models/crop_rect.dart';
 import '../../core/models/drawing_layer.dart';
 import '../../core/models/frame_settings.dart';
@@ -42,6 +43,7 @@ import '../../core/ui/editor_app_bar_actions.dart';
 import '../../core/ui/editor_overlay_layers.dart';
 import '../../core/ui/editor_tabs_footer.dart';
 import '../../core/ui/export_progress_dialog.dart';
+import 'widgets/canvas_size_panel.dart';
 import 'widgets/eraser_mask_overlay.dart';
 import '../../core/ui/option_pill_button.dart';
 import '../../core/ui/photo_placement_view.dart';
@@ -252,6 +254,50 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
     child: _photoPreview(BoxFit.fill),
   );
 
+  /// Tamanho da foto já recortada, em pixels.
+  (int, int) get _croppedSize {
+    final crop = _frame.crop;
+    return crop == null
+        ? (_photo.width, _photo.height)
+        : (crop.width, crop.height);
+  }
+
+  /// Tamanho do resultado sem moldura de imagem, antes do giro: a foto
+  /// recortada mais a sobra da aba "Tamanho".
+  (int, int) get _canvasSize {
+    final (width, height) = _croppedSize;
+    return _frame.canvasWindow?.outputSize(width, height) ?? (width, height);
+  }
+
+  /// [_croppedPhotoPreview] no lugar dela dentro da janela da aba "Tamanho",
+  /// com as mesmas contas da exportação. Ocupa o espaço todo que recebe, que
+  /// já vem na proporção da janela.
+  Widget _windowedPhotoPreview() {
+    final window = _frame.canvasWindow;
+    if (window == null) return _croppedPhotoPreview();
+    final (width, height) = _croppedSize;
+    final (outWidth, outHeight) = window.outputSize(width, height);
+    final rect = window.contentRect(width, height);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final sx = constraints.maxWidth / outWidth;
+        final sy = constraints.maxHeight / outHeight;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              left: rect.left * sx,
+              top: rect.top * sy,
+              width: rect.width * sx,
+              height: rect.height * sy,
+              child: _croppedPhotoPreview(),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   /// A foto na posição livre escolhida com os dedos (arrastar, pinçar e
   /// girar na prévia) — ver [PhotoPlacementView]. [gestures] desliga os
   /// gestos quando outra coisa usa os toques (aba "Texto").
@@ -371,17 +417,11 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
       value: _cropLabel,
       builder: (_) => _cropSection(),
     ),
-    // A Borracha mágica mora dentro do Pincel (a quarta ferramenta), e o
-    // resumo da aba acompanha a ferramenta: com ela, o estado da seleção.
     EditorSection(
-      icon: Icons.brush_rounded,
-      title: tr('Pincel', 'Brush'),
-      value: _magicEraserActive
-          ? (_eraserMask.isEmpty
-                ? tr('Nenhuma seleção', 'No selection')
-                : tr('Seleção pronta', 'Selection ready'))
-          : drawingSummary(_frame.drawing),
-      builder: (_) => _drawingSection(),
+      icon: Icons.aspect_ratio_rounded,
+      title: tr('Tamanho', 'Size'),
+      value: _canvasSizeLabel,
+      builder: (_) => _canvasSizeSection(),
     ),
     EditorSection(
       icon: Icons.rotate_90_degrees_ccw_rounded,
@@ -405,8 +445,9 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
       value: _frame.imageFrameLabel,
       builder: (_) => _imageFrameSection(),
     ),
-    // Mesma ordem nas quatro telas de edição: Recorte → Pincel → Girar →
-    // Borda → Moldura → Fundo → Cor → Stickers → Texto → Configurações.
+    // Ordem desta tela: Recorte → Tamanho → Girar → Borda → Moldura →
+    // Fundo → Cor → Stickers → Texto → Pincel → Configurações. O Pincel é a
+    // penúltima aba só aqui; em Editar SVG ele vem logo depois do Recorte.
     EditorSection(
       icon: Icons.wallpaper_rounded,
       title: tr('Fundo', 'Background'),
@@ -436,6 +477,18 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
       icon: Icons.text_fields_rounded,
       title: tr('Texto', 'Text'),
       builder: (_) => _textSection(),
+    ),
+    // A Borracha mágica mora dentro do Pincel (a quarta ferramenta), e o
+    // resumo da aba acompanha a ferramenta: com ela, o estado da seleção.
+    EditorSection(
+      icon: Icons.brush_rounded,
+      title: tr('Pincel', 'Brush'),
+      value: _magicEraserActive
+          ? (_eraserMask.isEmpty
+                ? tr('Nenhuma seleção', 'No selection')
+                : tr('Seleção pronta', 'Selection ready'))
+          : drawingSummary(_frame.drawing),
+      builder: (_) => _drawingSection(),
     ),
     // Última aba da barra nas três telas de edição (vídeo, foto e
     // montagem) — configurações gerais, não deste recorte/moldura em si.
@@ -661,7 +714,8 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
         gestures: !textTabActive && !_stickersTabActive,
       );
     } else {
-      aspect = _photoAspectRatio;
+      final (width, height) = _canvasSize;
+      aspect = width / height;
       content = frame.style == FrameStyle.none
           ? _plainPreview(gestures: !textTabActive && !_stickersTabActive)
           : _proceduralFramedPreview(
@@ -704,7 +758,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
         color: _frame.transparentBackground
             ? Colors.transparent
             : _frame.backgroundColor,
-        child: _placedPhoto(_croppedPhotoPreview(), gestures: gestures),
+        child: _placedPhoto(_windowedPhotoPreview(), gestures: gestures),
       ),
     );
   }
@@ -716,7 +770,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
     // continuam transparentes (ou com a cor do fundo, com ele ligado).
     final bordered = BorderedPreview(
       frame: frame,
-      child: _placedPhoto(_croppedPhotoPreview(), gestures: gestures),
+      child: _placedPhoto(_windowedPhotoPreview(), gestures: gestures),
     );
     if (frame.transparentBackground) return bordered;
     return ColoredBox(color: frame.backgroundColor, child: bordered);
@@ -938,6 +992,41 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
     final next = _crop.pinchTo(scale, crop: crop);
     if (next == null) return;
     _updateFrame(_frame.copyWith(crop: next));
+  }
+
+  // ---------------------------------------------------------------------
+  // Seção "Tamanho"
+  // ---------------------------------------------------------------------
+
+  /// A aba mede a imagem como ela aparece: com o giro de 90°, largura e
+  /// altura trocam de lugar.
+  bool get _canvasTurned => _frame.outputTransform.swapsAxes;
+
+  String get _canvasSizeLabel {
+    if (_frame.hasImageFrame) return tr('Da moldura', 'From frame');
+    final (width, height) = _canvasSize;
+    return _canvasTurned ? '$height×$width' : '$width×$height';
+  }
+
+  Widget _canvasSizeSection() {
+    final (width, height) = _croppedSize;
+    final turned = _canvasTurned;
+    // Guardada na orientação original da foto, como o recorte.
+    CanvasWindow? turn(CanvasWindow? window) =>
+        turned ? window?.transposed : window;
+    FrameSettings withWindow(CanvasWindow? window) => window == null
+        ? _frame.copyWith(clearCanvasWindow: true)
+        : _frame.copyWith(canvasWindow: turn(window));
+    return CanvasSizePanel(
+      window: turn(_frame.canvasWindow),
+      imageWidth: turned ? height : width,
+      imageHeight: turned ? width : height,
+      enabled: !_frame.hasImageFrame,
+      onChanged: (window) => _updateFrame(withWindow(window)),
+      onChangeStart: _pushUndoCheckpoint,
+      onChangedContinuous: (window) =>
+          _updateFrame(withWindow(window), pushUndo: false),
+    );
   }
 
   // ---------------------------------------------------------------------

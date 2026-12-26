@@ -269,7 +269,7 @@ class _EditorPageState extends State<EditorPage> {
         '${_settings.outputDurationSeconds.toStringAsFixed(1)} s';
 
     return [
-      // Mesma ordem nas quatro telas de edição: primeiro o que é só deste
+      // Mesma ordem base nas telas de edição: primeiro o que é só deste
       // modo (aqui, o formato e o tempo do vídeo), depois Recorte → Girar →
       // Borda → Moldura → Fundo → Cor → Stickers → Texto, e Configurações no fim.
       EditorSection.fromLabeled(

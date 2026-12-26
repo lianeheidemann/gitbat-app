@@ -53,6 +53,9 @@ void main() {
   /// Abre a Borracha mágica: a aba "Pincel" do rodapé e, nela, a quarta
   /// ferramenta (a linha de ferramentas rola na horizontal).
   Future<void> openEraserTab(WidgetTester tester) async {
+    // O Pincel é a penúltima aba: fora da vista até rolar a barra.
+    await tester.drag(find.byType(ListView).last, const Offset(-900, 0));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pincel'));
     await tester.pumpAndSettle();
     final magic = find.byKey(const ValueKey('drawingTool-magicEraser'));

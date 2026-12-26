@@ -187,8 +187,8 @@ class _SvgEditPageState extends State<SvgEditPage> {
       value: _cropLabel,
       builder: (_) => _cropSection(),
     ),
-    // Recorte → Pincel → Girar…: a mesma ordem de "Editar imagem". Lá o
-    // Pincel tem também a transparência e a Borracha mágica; aqui não, que
+    // O Pincel vem logo depois do Recorte (em "Editar imagem" ele é a
+    // penúltima aba). Lá ele tem também a transparência e a Borracha mágica; aqui não, que
     // um SVG não tem pixels para furar nem para reconstruir.
     EditorSection(
       icon: Icons.brush_rounded,
