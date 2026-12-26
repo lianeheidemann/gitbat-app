@@ -4,18 +4,24 @@
 
 # GitBat
 
-<img width="460" src="assets/badge/gitbat-badges-adaptive-v10.svg"/>
 
 <p align="center"><a href="https://github.com/lianeheidemann/gitbat-app/actions/workflows/ci.yml"><img height="22" alt="CI" src="https://img.shields.io/github/actions/workflow/status/lianeheidemann/gitbat-app/ci.yml?branch=main&style=flat-square&label=CI&logo=github&logoColor=white&labelColor=111A2D&color=5B9CFF"></a>&nbsp;<a href="https://github.com/lianeheidemann/gitbat-app/actions/workflows/release.yml"><img height="22" alt="Release" src="https://img.shields.io/github/actions/workflow/status/lianeheidemann/gitbat-app/release.yml?branch=main&style=flat-square&label=Release&logo=github&logoColor=white&labelColor=111A2D&color=20D5E8"></a></p>
 
+
+<img width="460" src="assets/badge/gitbat-badges-adaptive-v10.svg"/>
+
+
+
+**Create GIF, WebP and SVG content for your GitHub README<br>
+directly on Android — animated, transparent, high-resolution and offline.**
+
+
+<br>
 <p align="center">
   <a href="https://github.com/lianeheidemann/gitbat-app/releases/latest">
     <img width="120" src="assets/icon/icon-download-v1.svg" alt="Download do GitBat">
   </a>
 </p>
-
-**Create GIF, WebP and SVG content for your GitHub README<br>
-directly on Android — animated, transparent, high-resolution and offline.**
 
 <img src="assets/linha-morceguinho.svg"/>
 
