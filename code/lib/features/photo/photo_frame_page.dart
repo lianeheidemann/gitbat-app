@@ -26,6 +26,7 @@ import '../../core/ui/checkerboard_background.dart';
 import '../../core/ui/color_adjust_controls.dart';
 import '../../core/ui/crop/crop_controller.dart';
 import '../../core/ui/crop/crop_tab.dart';
+import '../../core/ui/crop/crop_tab_host.dart';
 import '../../core/ui/frame/frame_border_panel.dart';
 import '../../core/ui/frame/border_ring.dart';
 import '../../core/ui/frame/frame_color_row.dart';
@@ -77,7 +78,8 @@ class PhotoFramePage extends StatefulWidget {
   State<PhotoFramePage> createState() => _PhotoFramePageState();
 }
 
-class _PhotoFramePageState extends State<PhotoFramePage> {
+class _PhotoFramePageState extends State<PhotoFramePage>
+    with CropTabHost<PhotoFramePage> {
   static const _output = OutputService();
   final _frameLibrary = ImportedFrameLibrary();
 
@@ -147,7 +149,8 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
 
   /// Aba "Recorte", com as regras compartilhadas com as telas de vídeo e
   /// SVG.
-  late final _cropTab = CropTabController(
+  @override
+  late final cropTab = CropTabController(
     rules: CropController(
       sourceWidth: _photo.width,
       sourceHeight: _photo.height,
@@ -155,8 +158,6 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
     customPreset: AspectPreset.custom,
     trimPreset: AspectPreset.trim,
   );
-
-  CropController get _crop => _cropTab.rules;
 
   final _textOverlay = TextOverlayController();
   final _stickerOverlay = StickerOverlayController();
@@ -179,7 +180,6 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
   bool _saving = false;
   bool _sharing = false;
   bool _erasing = false;
-  bool _trimming = false;
 
   /// "Ajuste do conteúdo" aberto dentro da aba "Moldura" — começa recolhido,
   /// como no editor de vídeo.
@@ -196,7 +196,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
   @override
   void dispose() {
     _drawZoom.dispose();
-    _cropTab.dispose();
+    cropTab.dispose();
     _textOverlay.dispose();
     _stickerOverlay.dispose();
     // Os PNGs da borracha só existem para esta edição: quem quis guardar já
@@ -310,7 +310,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
         mirrored:
             _frame.finalTransform.flipHorizontal !=
             _frame.finalTransform.flipVertical,
-        onGestureStart: _pushUndoCheckpoint,
+        onGestureStart: pushUndoCheckpoint,
         onChanged: (placement) => _updateFrame(
           _frame.copyWith(placement: placement),
           pushUndo: false,
@@ -327,7 +327,8 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
 
   /// Empilha o estado atual antes de um gesto contínuo (slider), para o
   /// arrasto inteiro virar UM passo de desfazer em vez de um por quadro.
-  void _pushUndoCheckpoint() => _history.push(_currentStep);
+  @override
+  void pushUndoCheckpoint() => _history.push(_currentStep);
 
   void _undo() {
     final previous = _history.undo(_currentStep);
@@ -414,8 +415,8 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
     EditorSection(
       icon: Icons.crop_rounded,
       title: tr('Recorte', 'Crop'),
-      value: _cropLabel,
-      builder: (_) => _cropSection(),
+      value: cropLabel,
+      builder: (_) => buildCropTabPanel(),
     ),
     EditorSection(
       icon: Icons.aspect_ratio_rounded,
@@ -687,12 +688,12 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
             CropOverlay(
               bounds: Size(_photo.width.toDouble(), _photo.height.toDouble()),
               crop: _frame.crop,
-              onResize: _resizeCropFromHandle,
-              onMove: _moveCropFromHandle,
-              freeform: _cropTab.isFreeform,
+              onResize: resizeCropFromHandle,
+              onMove: moveCropFromHandle,
+              freeform: cropTab.isFreeform,
               onPinchStart: () {
                 final crop = _frame.crop;
-                if (crop != null) _crop.pinchStart(crop);
+                if (crop != null) cropTab.rules.pinchStart(crop);
               },
               onPinch: _pinchCrop,
               centerGuides: true,
@@ -738,7 +739,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
         onTextsChanged: (texts) =>
             _updateFrame(_frame.copyWith(texts: texts), pushUndo: false),
         textsInteractive: textTabActive,
-        onGestureStart: _pushUndoCheckpoint,
+        onGestureStart: pushUndoCheckpoint,
       ),
     );
   }
@@ -804,194 +805,72 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
   // Seção "Recorte"
   // ---------------------------------------------------------------------
 
-  String get _cropLabel => _cropTab.aspect.ratio == null
-      ? '${_photo.width}×${_photo.height}'
-      : _cropTab.aspect.label;
+  @override
+  CropRect? get crop => _frame.crop;
 
-  Widget _cropSection() => CropTabPanel(
-    tab: _cropTab,
-    crop: _frame.crop,
-    onSelectPreset: _selectAspectPreset,
-    onSubmitWidth: _applyCropWidth,
-    onSubmitHeight: _applyCropHeight,
-    onResizeStart: _pushUndoCheckpoint,
-    onResized: (crop) =>
-        _updateFrame(_frame.copyWith(crop: crop), pushUndo: false),
-    onCenter: _centerCurrentCrop,
+  @override
+  void setCrop(CropRect? crop, {bool pushUndo = true}) => _updateFrame(
+    crop == null
+        ? _frame.copyWith(clearCrop: true)
+        : _frame.copyWith(crop: crop),
+    pushUndo: pushUndo,
   );
 
-  /// Aplica o preset de proporção escolhido: cria um recorte customizado,
-  /// remove o recorte ("Original") ou centraliza um recorte na proporção
-  /// fixa selecionada.
-  void _selectAspectPreset(AspectPreset preset) {
+  @override
+  CropText get cropSourceName => (pt: 'tamanho original', en: 'original size');
+
+  @override
+  double? get cropCenterSnap => 10;
+
+  @override
+  void selectCropPreset(AspectPreset preset) {
     if (preset == AspectPreset.trim) {
       unawaited(_trimTransparentEdges());
       return;
     }
-    setState(() {
-      final crop = _cropTab.select(preset, _frame.crop);
-      _frame = crop == null
-          ? _frame.copyWith(clearCrop: true)
-          : _frame.copyWith(crop: crop);
-    });
+    super.selectCropPreset(preset);
   }
-
-  /// Proporção travada pelo preset atual, ou `null` num recorte livre.
-  double? get _lockedRatio => _cropTab.lockedRatio;
 
   /// Encosta o recorte nos pixels visíveis da foto atual — já com o que a
   /// borracha apagou, porque lê `_photo` e não a foto que abriu a tela, e
   /// com o desenho do Pincel.
-  Future<void> _trimTransparentEdges() async {
-    if (_trimming) return;
-    setState(() => _trimming = true);
+  Future<void> _trimTransparentEdges() {
     final path = _photo.path;
-    CropRect? bounds;
-    try {
-      bounds = await detectOpaqueBounds(
+    return trimCropTo(
+      () => detectOpaqueBounds(
         path,
         width: _photo.width,
         height: _photo.height,
         // O que a transparência do Pincel apagou também é margem.
         drawing: _frame.drawing,
-      );
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _trimming = false);
-      _message(
-        tr('Não foi possível ler a imagem.', 'Could not read the image.'),
-      );
-      return;
-    }
-    if (!mounted) return;
-    setState(() => _trimming = false);
-    // A foto pode ter mudado (desfazer/borracha) enquanto a varredura rodava.
-    if (path != _photo.path) return;
-
-    if (bounds == null) {
-      _message(
-        tr(
+      ),
+      // A foto pode ter mudado (desfazer/borracha) enquanto a varredura
+      // rodava.
+      isStale: () => path != _photo.path,
+      texts: (
+        unreadable: tr(
+          'Não foi possível ler a imagem.',
+          'Could not read the image.',
+        ),
+        allTransparent: tr(
           'A imagem está toda transparente.',
           'The image is fully transparent.',
         ),
-      );
-      return;
-    }
-    if (bounds.x == 0 &&
-        bounds.y == 0 &&
-        bounds.width == _photo.width &&
-        bounds.height == _photo.height) {
-      _message(
-        tr(
+        nothingToTrim: tr(
           'A imagem não tem bordas transparentes para remover.',
           'The image has no transparent edges to remove.',
         ),
-      );
-      return;
-    }
-    _cropTab.aspect = AspectPreset.trim;
-    _updateFrame(_frame.copyWith(crop: bounds));
-  }
-
-  void _applyCropWidth(String value) {
-    final parsed = int.tryParse(value.trim());
-    if (parsed == null) return;
-    if (parsed > _photo.width) {
-      _message(
-        tr(
-          'Largura máxima é ${_photo.width} (tamanho original).',
-          'Maximum width is ${_photo.width} (original size).',
-        ),
-      );
-    } else if (parsed < 1) {
-      _message(tr('A largura mínima é 1.', 'Minimum width is 1.'));
-    }
-    final crop = _frame.crop;
-    if (crop == null) return;
-    _updateFrame(
-      _frame.copyWith(
-        crop: _crop.withWidth(parsed, crop: crop, ratio: _lockedRatio),
       ),
     );
   }
-
-  void _applyCropHeight(String value) {
-    final parsed = int.tryParse(value.trim());
-    if (parsed == null) return;
-    if (parsed > _photo.height) {
-      _message(
-        tr(
-          'Altura máxima é ${_photo.height} (tamanho original).',
-          'Maximum height is ${_photo.height} (original size).',
-        ),
-      );
-    } else if (parsed < 1) {
-      _message(tr('A altura mínima é 1.', 'Minimum height is 1.'));
-    }
-    final crop = _frame.crop;
-    if (crop == null) return;
-    _updateFrame(
-      _frame.copyWith(
-        crop: _crop.withHeight(parsed, crop: crop, ratio: _lockedRatio),
-      ),
-    );
-  }
-
-  /// Botão "Centralizar": leva a janela atual para o centro da mídia sem
-  /// mudar o tamanho dela (antes também voltava ao tamanho padrão do preset).
-  void _centerCurrentCrop() {
-    final crop = _frame.crop;
-    if (crop == null) return;
-    _updateFrame(_frame.copyWith(crop: _crop.centered(crop)), pushUndo: true);
-  }
-
-  /// Converte o arraste de uma alça (em pixels da prévia exibida) para pixels
-  /// da foto e recalcula o recorte, livre ou travado à proporção selecionada.
-  /// A sobra fracionária de cada frame de gesto fica guardada no
-  /// [CropController] — sem isso, fotos de baixa resolução exibidas bem
-  /// maiores que o tamanho nativo fariam o arrasto parecer travado e depois
-  /// "pular".
-  void _resizeCropFromHandle(
-    CropHandle handle,
-    Offset displayDelta,
-    Size previewSize,
-  ) {
-    final next = _cropTab.resizeFromDisplay(
-      _frame.crop,
-      handle,
-      displayDelta,
-      previewSize,
-    );
-    if (next == null) return;
-    _updateFrame(_frame.copyWith(crop: next));
-  }
-
-  /// Mesma conversão de [_resizeCropFromHandle], para o botão de mover a
-  /// janela inteira.
-  void _moveCropFromHandle(Offset displayDelta, Size previewSize) {
-    final next = _cropTab.moveFromDisplay(
-      _frame.crop,
-      displayDelta,
-      previewSize,
-      // Trava no centro a até ~10 px (na tela) dele.
-      centerSnap: _centerSnapDistance,
-    );
-    if (next == null) return;
-    _updateFrame(_frame.copyWith(crop: next));
-  }
-
-  /// Distância, em pixels da prévia, em que a janela de recorte "gruda" no
-  /// centro horizontal/vertical da foto ao ser movida.
-  static const _centerSnapDistance = 10.0;
 
   /// Pinça com dois dedos dentro da janela de recorte: redimensiona mantendo
   /// o formato e o centro.
   void _pinchCrop(double scale) {
     final crop = _frame.crop;
     if (crop == null) return;
-    final next = _crop.pinchTo(scale, crop: crop);
-    if (next == null) return;
-    _updateFrame(_frame.copyWith(crop: next));
+    final next = cropTab.rules.pinchTo(scale, crop: crop);
+    if (next != null) setCrop(next);
   }
 
   // ---------------------------------------------------------------------
@@ -1023,7 +902,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
       imageHeight: turned ? width : height,
       enabled: !_frame.hasImageFrame,
       onChanged: (window) => _updateFrame(withWindow(window)),
-      onChangeStart: _pushUndoCheckpoint,
+      onChangeStart: pushUndoCheckpoint,
       onChangedContinuous: (window) =>
           _updateFrame(withWindow(window), pushUndo: false),
     );
@@ -1038,7 +917,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
     activeStyle: _frame.style,
     onSelectStyle: (style) => _updateFrame(frameWithStyle(_frame, style)),
     onPickColor: _pickFrameColor,
-    onChangeStart: _pushUndoCheckpoint,
+    onChangeStart: pushUndoCheckpoint,
     onChanged: (next) => _updateFrame(next, pushUndo: false),
   );
 
@@ -1059,7 +938,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
     contentFitExpanded: _contentFitExpanded,
     onToggleContentFit: () =>
         setState(() => _contentFitExpanded = !_contentFitExpanded),
-    onChangeStart: _pushUndoCheckpoint,
+    onChangeStart: pushUndoCheckpoint,
     onChangedContinuous: (next) => _updateFrame(next, pushUndo: false),
   );
 
@@ -1127,7 +1006,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
       title: title,
       selectedColor: selectedColor,
       onSelected: onSelected,
-      onFirstChange: _pushUndoCheckpoint,
+      onFirstChange: pushUndoCheckpoint,
       previewImageBuilder: _renderPreviewImage,
     );
   }
@@ -1503,7 +1382,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
   Widget _colorAdjustSection() {
     return ColorAdjustmentsPanel(
       adjustments: _frame.adjustments,
-      onChangeStart: _pushUndoCheckpoint,
+      onChangeStart: pushUndoCheckpoint,
       onChanged: (adjustments) => _updateFrame(
         _frame.copyWith(adjustments: adjustments),
         pushUndo: false,
@@ -1528,7 +1407,7 @@ class _PhotoFramePageState extends State<PhotoFramePage> {
       texts: _frame.texts,
       onChanged: (texts) => _updateFrame(_frame.copyWith(texts: texts)),
       previewImageBuilder: _renderPreviewImage,
-      onGestureStart: _pushUndoCheckpoint,
+      onGestureStart: pushUndoCheckpoint,
     );
   }
 

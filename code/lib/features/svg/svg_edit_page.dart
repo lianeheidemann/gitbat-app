@@ -1,5 +1,6 @@
 import '../../app/language_controller.dart';
 
+import 'dart:async';
 import 'dart:convert' show utf8;
 import 'dart:io';
 import 'dart:math' as math;
@@ -31,6 +32,7 @@ import '../../core/ui/checkerboard_background.dart';
 import '../../core/ui/color_adjust_controls.dart';
 import '../../core/ui/crop/crop_controller.dart';
 import '../../core/ui/crop/crop_tab.dart';
+import '../../core/ui/crop/crop_tab_host.dart';
 import '../../core/models/frame_settings.dart';
 import '../../core/ui/frame/border_ring.dart';
 import '../../core/ui/frame/frame_border_panel.dart';
@@ -70,7 +72,8 @@ class SvgEditPage extends StatefulWidget {
   State<SvgEditPage> createState() => _SvgEditPageState();
 }
 
-class _SvgEditPageState extends State<SvgEditPage> {
+class _SvgEditPageState extends State<SvgEditPage>
+    with CropTabHost<SvgEditPage> {
   static const _output = OutputService();
 
   /// Ancorada no `RepaintBoundary` em volta da prévia — [_renderPreviewImage]
@@ -86,7 +89,8 @@ class _SvgEditPageState extends State<SvgEditPage> {
   /// Aba "Recorte", com as regras compartilhadas com as telas de vídeo e
   /// foto. O SVG usa uma janela mínima menor que o padrão: 32 quebraria um
   /// ícone de 24x24, bem comum no formato.
-  late final _cropTab = CropTabController(
+  @override
+  late final cropTab = CropTabController(
     rules: CropController(
       sourceWidth: _sourceWidth,
       sourceHeight: _sourceHeight,
@@ -95,8 +99,6 @@ class _SvgEditPageState extends State<SvgEditPage> {
     customPreset: AspectPreset.custom,
     trimPreset: AspectPreset.trim,
   );
-
-  CropController get _crop => _cropTab.rules;
 
   final _history = EditHistory<SvgEditSettings>();
 
@@ -147,7 +149,7 @@ class _SvgEditPageState extends State<SvgEditPage> {
 
   @override
   void dispose() {
-    _cropTab.dispose();
+    cropTab.dispose();
     _textOverlay.dispose();
     _stickerOverlay.dispose();
     super.dispose();
@@ -160,7 +162,8 @@ class _SvgEditPageState extends State<SvgEditPage> {
 
   /// Empilha o estado atual antes de um gesto contínuo (slider/roda de cor),
   /// para o arrasto inteiro virar UM passo de desfazer.
-  void _pushUndoCheckpoint() => _history.push(_settings);
+  @override
+  void pushUndoCheckpoint() => _history.push(_settings);
 
   void _undo() {
     final previous = _history.undo(_settings);
@@ -184,8 +187,8 @@ class _SvgEditPageState extends State<SvgEditPage> {
     EditorSection(
       icon: Icons.crop_rounded,
       title: tr('Recorte', 'Crop'),
-      value: _cropLabel,
-      builder: (_) => _cropSection(),
+      value: cropLabel,
+      builder: (_) => buildCropTabPanel(),
     ),
     EditorSection(
       icon: Icons.rotate_90_degrees_ccw_rounded,
@@ -447,7 +450,7 @@ class _SvgEditPageState extends State<SvgEditPage> {
         onTextsChanged: (texts) =>
             _update(_settings.copyWith(texts: texts), pushUndo: false),
         textsInteractive: textTabActive,
-        onGestureStart: _pushUndoCheckpoint,
+        onGestureStart: pushUndoCheckpoint,
       );
 
   Widget _stickerSection() {
@@ -466,7 +469,7 @@ class _SvgEditPageState extends State<SvgEditPage> {
       texts: _settings.texts,
       onChanged: (texts) => _update(_settings.copyWith(texts: texts)),
       previewImageBuilder: _renderPreviewImage,
-      onGestureStart: _pushUndoCheckpoint,
+      onGestureStart: pushUndoCheckpoint,
     );
   }
 
@@ -476,8 +479,8 @@ class _SvgEditPageState extends State<SvgEditPage> {
   /// `Transform`/`RotatedBox` abaixo), pra não parecer que "Girar" foi
   /// desfeito ao abrir esta aba. A janela de recorte em si continua guardada
   /// em espaço original (ver [SvgEditSettings.crop]) — [_toDisplayCrop]
-  /// converte só pra desenhar aqui, e [_resizeCropFromHandle]/
-  /// [_moveCropFromHandle] convertem o arrasto de volta.
+  /// converte só pra desenhar aqui, e [resizeCropFromHandle]/
+  /// [moveCropFromHandle] convertem o arrasto de volta.
   Widget _rawPreviewWithHandles() {
     final theme = Theme.of(context);
     Widget picture = _drawnSvg();
@@ -516,9 +519,9 @@ class _SvgEditPageState extends State<SvgEditPage> {
             CropOverlay(
               bounds: Size(_displayWidth.toDouble(), _displayHeight.toDouble()),
               crop: crop == null ? null : _toDisplayCrop(crop),
-              onResize: _resizeCropFromHandle,
-              onMove: _moveCropFromHandle,
-              freeform: _cropTab.isFreeform,
+              onResize: resizeCropFromHandle,
+              onMove: moveCropFromHandle,
+              freeform: cropTab.isFreeform,
             ),
           ],
         ),
@@ -561,7 +564,7 @@ class _SvgEditPageState extends State<SvgEditPage> {
       placement: _settings.placement,
       enabled: _placementGestures,
       mirrored: false,
-      onGestureStart: _pushUndoCheckpoint,
+      onGestureStart: pushUndoCheckpoint,
       onChanged: (placement) =>
           _update(_settings.copyWith(placement: placement), pushUndo: false),
       child: content,
@@ -616,7 +619,7 @@ class _SvgEditPageState extends State<SvgEditPage> {
         onSelected: (color) =>
             set(_settings.border.copyWith(color: color), pushUndo: false),
       ),
-      onChangeStart: _pushUndoCheckpoint,
+      onChangeStart: pushUndoCheckpoint,
       onChanged: (next) => set(next, pushUndo: false),
     );
   }
@@ -625,86 +628,49 @@ class _SvgEditPageState extends State<SvgEditPage> {
   // Seção "Recorte"
   // ---------------------------------------------------------------------
 
-  String get _cropLabel => _cropTab.aspect.ratio == null
-      ? '$_sourceWidth×$_sourceHeight'
-      : _cropTab.aspect.label;
+  @override
+  CropRect? get crop => _settings.crop;
 
-  Widget _cropSection() => CropTabPanel(
-    tab: _cropTab,
-    crop: _settings.crop,
-    onSelectPreset: _selectAspectPreset,
-    onSubmitWidth: _applyCropWidth,
-    onSubmitHeight: _applyCropHeight,
-    onResizeStart: _pushUndoCheckpoint,
-    onResized: (crop) =>
-        _update(_settings.copyWith(crop: crop), pushUndo: false),
-    onCenter: _centerCurrentCrop,
+  @override
+  void setCrop(CropRect? crop, {bool pushUndo = true}) => _update(
+    crop == null
+        ? _settings.copyWith(clearCrop: true)
+        : _settings.copyWith(crop: crop),
+    pushUndo: pushUndo,
   );
 
-  /// Aplica o preset de proporção escolhido: cria um recorte customizado,
-  /// remove o recorte ("Original") ou centraliza um recorte na proporção
-  /// fixa selecionada.
-  void _selectAspectPreset(AspectPreset preset) {
+  @override
+  CropText get cropSourceName =>
+      (pt: 'tamanho original do SVG', en: 'original SVG size');
+
+  @override
+  void selectCropPreset(AspectPreset preset) {
     if (preset == AspectPreset.trim) {
-      _trimTransparentEdges();
+      unawaited(_trimTransparentEdges());
       return;
     }
-    setState(() {
-      final crop = _cropTab.select(preset, _settings.crop);
-      _settings = crop == null
-          ? _settings.copyWith(clearCrop: true)
-          : _settings.copyWith(crop: crop);
-    });
+    super.selectCropPreset(preset);
   }
-
-  /// Proporção travada pelo preset atual, ou `null` num recorte livre.
-  double? get _lockedRatio => _cropTab.lockedRatio;
-
-  bool _trimming = false;
 
   /// "Ajustar": rasteriza o SVG no espaço original do recorte e encosta a
   /// janela nos pixels visíveis.
-  Future<void> _trimTransparentEdges() async {
-    if (_trimming) return;
-    setState(() => _trimming = true);
-    CropRect? bounds;
-    try {
-      bounds = await detectSvgOpaqueBounds(
-        widget.svg.path,
-        _sourceWidth,
-        _sourceHeight,
-      );
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _trimming = false);
-      _message(tr('Não foi possível ler o SVG.', 'Could not read the SVG.'));
-      return;
-    }
-    if (!mounted) return;
-    setState(() => _trimming = false);
+  Future<void> _trimTransparentEdges() => trimCropTo(
     // O que o Pincel pintou também é conteúdo, mesmo sobre a margem vazia.
-    bounds = _withDrawingBounds(bounds);
-    if (bounds == null) {
-      _message(
-        tr('O SVG está todo transparente.', 'The SVG is fully transparent.'),
-      );
-      return;
-    }
-    if (bounds.x == 0 &&
-        bounds.y == 0 &&
-        bounds.width == _sourceWidth &&
-        bounds.height == _sourceHeight) {
-      _message(
-        tr(
-          'O SVG não tem bordas transparentes para remover.',
-          'The SVG has no transparent edges to remove.',
-        ),
-      );
-      return;
-    }
-    _cropTab.aspect = AspectPreset.trim;
-    _update(_settings.copyWith(crop: bounds));
-  }
+    () async => _withDrawingBounds(
+      await detectSvgOpaqueBounds(widget.svg.path, _sourceWidth, _sourceHeight),
+    ),
+    texts: (
+      unreadable: tr('Não foi possível ler o SVG.', 'Could not read the SVG.'),
+      allTransparent: tr(
+        'O SVG está todo transparente.',
+        'The SVG is fully transparent.',
+      ),
+      nothingToTrim: tr(
+        'O SVG não tem bordas transparentes para remover.',
+        'The SVG has no transparent edges to remove.',
+      ),
+    ),
+  );
 
   /// [bounds] somado à caixa do que o Pincel pintou, arredondada para fora.
   CropRect? _withDrawingBounds(CropRect? bounds) {
@@ -734,58 +700,6 @@ class _SvgEditPageState extends State<SvgEditPage> {
       width: rect.width.round(),
       height: rect.height.round(),
     );
-  }
-
-  void _applyCropWidth(String value) {
-    final parsed = int.tryParse(value.trim());
-    if (parsed == null) return;
-    if (parsed > _sourceWidth) {
-      _message(
-        tr(
-          'Largura máxima é $_sourceWidth (tamanho original do SVG).',
-          'Maximum width is $_sourceWidth (original SVG size).',
-        ),
-      );
-    } else if (parsed < 1) {
-      _message(tr('A largura mínima é 1.', 'Minimum width is 1.'));
-    }
-    final crop = _settings.crop;
-    if (crop == null) return;
-    _update(
-      _settings.copyWith(
-        crop: _crop.withWidth(parsed, crop: crop, ratio: _lockedRatio),
-      ),
-    );
-  }
-
-  void _applyCropHeight(String value) {
-    final parsed = int.tryParse(value.trim());
-    if (parsed == null) return;
-    if (parsed > _sourceHeight) {
-      _message(
-        tr(
-          'Altura máxima é $_sourceHeight (tamanho original do SVG).',
-          'Maximum height is $_sourceHeight (original SVG size).',
-        ),
-      );
-    } else if (parsed < 1) {
-      _message(tr('A altura mínima é 1.', 'Minimum height is 1.'));
-    }
-    final crop = _settings.crop;
-    if (crop == null) return;
-    _update(
-      _settings.copyWith(
-        crop: _crop.withHeight(parsed, crop: crop, ratio: _lockedRatio),
-      ),
-    );
-  }
-
-  /// Botão "Centralizar": leva a janela atual para o centro da mídia sem
-  /// mudar o tamanho dela (antes também voltava ao tamanho padrão do preset).
-  void _centerCurrentCrop() {
-    final crop = _settings.crop;
-    if (crop == null) return;
-    _update(_settings.copyWith(crop: _crop.centered(crop)), pushUndo: true);
   }
 
   /// Converte um [CropRect] do espaço original do SVG pro espaço de exibição
@@ -903,7 +817,8 @@ class _SvgEditPageState extends State<SvgEditPage> {
   /// frames arredondaria pra zero e, de vez em quando, um frame com delta
   /// maior daria um salto de vários pixels — o "pulando de um lado pro
   /// outro" que motivou o acúmulo.
-  void _resizeCropFromHandle(
+  @override
+  void resizeCropFromHandle(
     CropHandle displayHandle,
     Offset rawDisplayDelta,
     Size previewSize,
@@ -922,26 +837,27 @@ class _SvgEditPageState extends State<SvgEditPage> {
       scaledDelta,
     );
 
-    // `_lockedRatio` não é invertido para 90°/270° — um preset travado
+    // `lockedRatio` não é invertido para 90°/270° — um preset travado
     // (não "Personalizado") combinado com rotação ímpar pode desenhar a
     // janela um pouco fora da proporção que aparece na tela. O caso
     // relatado (arraste "pulando"/reset visual) usa sempre "Personalizado"
     // (sem proporção travada), então não esbarra nisso.
-    final next = _crop.resizeBy(
+    final next = cropTab.rules.resizeBy(
       crop: crop,
       handle: handle,
       sourceDelta: sourceDelta,
-      ratio: _lockedRatio,
+      ratio: cropTab.lockedRatio,
     );
     if (next == null) return;
     _update(_settings.copyWith(crop: next));
   }
 
-  /// Mesma conversão de espaço de [_resizeCropFromHandle], para o botão de
+  /// Mesma conversão de espaço de [resizeCropFromHandle], para o botão de
   /// mover a janela inteira. Mover não tem "handle" (é sempre a janela
   /// inteira), então só o delta precisa ser desfeito, sem
   /// [_toSourceHandleAndDelta] remapear identidade de canto/lado.
-  void _moveCropFromHandle(Offset rawDisplayDelta, Size previewSize) {
+  @override
+  void moveCropFromHandle(Offset rawDisplayDelta, Size previewSize) {
     final crop = _settings.crop;
     if (crop == null || previewSize.width <= 0 || previewSize.height <= 0) {
       return;
@@ -958,7 +874,7 @@ class _SvgEditPageState extends State<SvgEditPage> {
       dy = nextDy;
     }
 
-    final next = _crop.moveBy(crop: crop, sourceDelta: Offset(dx, dy));
+    final next = cropTab.rules.moveBy(crop: crop, sourceDelta: Offset(dx, dy));
     if (next == null) return;
     _update(_settings.copyWith(crop: next));
   }
@@ -1013,7 +929,7 @@ class _SvgEditPageState extends State<SvgEditPage> {
       title: title,
       selectedColor: selectedColor,
       onSelected: onSelected,
-      onFirstChange: _pushUndoCheckpoint,
+      onFirstChange: pushUndoCheckpoint,
       previewImageBuilder: _renderPreviewImage,
     );
   }
@@ -1053,7 +969,7 @@ class _SvgEditPageState extends State<SvgEditPage> {
   Widget _colorAdjustSection() {
     return ColorAdjustmentsPanel(
       adjustments: _settings.adjustments,
-      onChangeStart: _pushUndoCheckpoint,
+      onChangeStart: pushUndoCheckpoint,
       onChanged: (adjustments) => _update(
         _settings.copyWith(adjustments: adjustments),
         pushUndo: false,
@@ -1094,7 +1010,7 @@ class _SvgEditPageState extends State<SvgEditPage> {
           divisions: 100,
           value: _settings.opacity,
           label: '$percent%',
-          onChangeStart: (_) => _pushUndoCheckpoint(),
+          onChangeStart: (_) => pushUndoCheckpoint(),
           onChanged: (v) =>
               _update(_settings.copyWith(opacity: v), pushUndo: false),
         ),

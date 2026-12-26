@@ -20,6 +20,7 @@ import '../../core/ui/collapsible_subsection.dart';
 import '../../core/ui/color_adjust_controls.dart';
 import '../../core/ui/crop/crop_controller.dart';
 import '../../core/ui/crop/crop_tab.dart';
+import '../../core/ui/crop/crop_tab_host.dart';
 import '../../core/ui/frame/frame_border_panel.dart';
 import '../../core/ui/frame/frame_color_row.dart';
 import '../../core/ui/panel_rows.dart';
@@ -68,7 +69,7 @@ class EditorPage extends StatefulWidget {
   State<EditorPage> createState() => _EditorPageState();
 }
 
-class _EditorPageState extends State<EditorPage> {
+class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
   final _ffmpeg = FfmpegService();
   final _frameLibrary = ImportedFrameLibrary();
 
@@ -102,7 +103,8 @@ class _EditorPageState extends State<EditorPage> {
   /// Aba "Recorte", com as regras compartilhadas com as telas de foto e SVG.
   /// O vídeo arredonda para par (exigência do filtro `crop` do FFmpeg) e, ao
   /// contrário das outras duas, não acumula a sobra fracionária do arrasto.
-  late final _cropTab = CropTabController(
+  @override
+  late final cropTab = CropTabController(
     rules: CropController(
       sourceWidth: _video.width,
       sourceHeight: _video.height,
@@ -111,8 +113,6 @@ class _EditorPageState extends State<EditorPage> {
     ),
     customPreset: _customAspectPreset,
   );
-
-  CropController get _crop => _cropTab.rules;
 
   final _textOverlay = TextOverlayController();
   final _stickerOverlay = StickerOverlayController();
@@ -171,7 +171,7 @@ class _EditorPageState extends State<EditorPage> {
   @override
   void dispose() {
     _player?.dispose();
-    _cropTab.dispose();
+    cropTab.dispose();
     _textOverlay.dispose();
     _stickerOverlay.dispose();
     super.dispose();
@@ -185,7 +185,8 @@ class _EditorPageState extends State<EditorPage> {
 
   /// Empilha o estado atual antes de um gesto contínuo (arrastar um slider),
   /// para o arrasto inteiro virar UM passo de desfazer.
-  void _pushUndoCheckpoint() => _history.push(_settings);
+  @override
+  void pushUndoCheckpoint() => _history.push(_settings);
 
   void _undo() {
     final previous = _history.undo(_settings);
@@ -541,7 +542,7 @@ class _EditorPageState extends State<EditorPage> {
         pushUndo: false,
       ),
       textsInteractive: textTabActive,
-      onGestureStart: _pushUndoCheckpoint,
+      onGestureStart: pushUndoCheckpoint,
     );
   }
 
@@ -694,7 +695,7 @@ class _EditorPageState extends State<EditorPage> {
         activeStyle: style,
         onSelectStyle: _selectFrameStyle,
         onPickColor: _pickFrameColor,
-        onChangeStart: _pushUndoCheckpoint,
+        onChangeStart: pushUndoCheckpoint,
         onChanged: (next) => _updateFrame(next, pushUndo: false),
       ),
     );
@@ -723,7 +724,7 @@ class _EditorPageState extends State<EditorPage> {
         contentFitExpanded: _contentFitExpanded,
         onToggleContentFit: () =>
             setState(() => _contentFitExpanded = !_contentFitExpanded),
-        onChangeStart: _pushUndoCheckpoint,
+        onChangeStart: pushUndoCheckpoint,
         onChangedContinuous: (next) => _updateFrame(next, pushUndo: false),
       ),
     );
@@ -738,7 +739,7 @@ class _EditorPageState extends State<EditorPage> {
   Widget _colorAdjustSection() {
     return ColorAdjustmentsPanel(
       adjustments: _settings.adjustments,
-      onChangeStart: _pushUndoCheckpoint,
+      onChangeStart: pushUndoCheckpoint,
       onChanged: (adjustments) => _update(
         _settings.copyWith(adjustments: adjustments),
         pushUndo: false,
@@ -766,7 +767,7 @@ class _EditorPageState extends State<EditorPage> {
         _settings.copyWith(frame: _settings.frame.copyWith(texts: texts)),
       ),
       previewImageBuilder: _renderPreviewImage,
-      onGestureStart: _pushUndoCheckpoint,
+      onGestureStart: pushUndoCheckpoint,
     );
   }
 
@@ -882,7 +883,7 @@ class _EditorPageState extends State<EditorPage> {
       title: title,
       selectedColor: selectedColor,
       onSelected: onSelected,
-      onFirstChange: _pushUndoCheckpoint,
+      onFirstChange: pushUndoCheckpoint,
       previewImageBuilder: _renderPreviewImage,
     );
   }
@@ -959,9 +960,9 @@ class _EditorPageState extends State<EditorPage> {
             CropOverlay(
               bounds: Size(_video.width.toDouble(), _video.height.toDouble()),
               crop: _settings.crop,
-              onResize: _resizeCropFromHandle,
-              onMove: _moveCropFromHandle,
-              freeform: _cropTab.isFreeform,
+              onResize: resizeCropFromHandle,
+              onMove: moveCropFromHandle,
+              freeform: cropTab.isFreeform,
             ),
           ],
         ),
@@ -1052,37 +1053,6 @@ class _EditorPageState extends State<EditorPage> {
         ),
       ),
     );
-  }
-
-  /// Converte o arraste de uma alça (em pixels da prévia exibida) para
-  /// pixels do vídeo e recalcula o recorte, livre ou travado à proporção
-  /// selecionada.
-  void _resizeCropFromHandle(
-    CropHandle handle,
-    Offset displayDelta,
-    Size previewSize,
-  ) {
-    final next = _cropTab.resizeFromDisplay(
-      _settings.crop,
-      handle,
-      displayDelta,
-      previewSize,
-    );
-    if (next == null) return;
-    _update(_settings.copyWith(crop: next));
-  }
-
-  /// Converte o arraste do botão de mover (em pixels da prévia exibida)
-  /// para pixels do vídeo e desloca a janela de recorte, sem sair da área
-  /// do vídeo.
-  void _moveCropFromHandle(Offset displayDelta, Size previewSize) {
-    final next = _cropTab.moveFromDisplay(
-      _settings.crop,
-      displayDelta,
-      previewSize,
-    );
-    if (next == null) return;
-    _update(_settings.copyWith(crop: next));
   }
 
   /// Barra de progresso do vídeo com o trecho selecionado destacado; toca
@@ -1244,7 +1214,7 @@ class _EditorPageState extends State<EditorPage> {
             divisions: (_video.durationSeconds * 10).round().clamp(1, 2000),
             values: RangeValues(start, end),
             labels: RangeLabels(_formatSeconds(start), _formatSeconds(end)),
-            onChangeStart: (_) => _pushUndoCheckpoint(),
+            onChangeStart: (_) => pushUndoCheckpoint(),
             onChanged: (values) {
               if (values.end - values.start < 0.2) return;
               _update(
@@ -1288,101 +1258,31 @@ class _EditorPageState extends State<EditorPage> {
 
   /// Seção de formato/recorte: presets de proporção e, quando há recorte
   /// ativo, os campos numéricos da janela.
-  LabeledSection _aspectSection() {
-    final aspect = _cropTab.aspect;
-    return LabeledSection(
-      icon: Icons.crop_rounded,
-      title: tr('Formato da janela', 'Window shape'),
-      value: aspect.ratio == null
-          ? '${_video.width}×${_video.height}'
-          : aspect.label,
-      originalValue: _ratioLabel(_video.width, _video.height),
-      child: CropTabPanel(
-        tab: _cropTab,
-        crop: _settings.crop,
-        onSelectPreset: _selectAspectPreset,
-        onSubmitWidth: _applyCropWidth,
-        onSubmitHeight: _applyCropHeight,
-        onResizeStart: _pushUndoCheckpoint,
-        onResized: (crop) =>
-            _update(_settings.copyWith(crop: crop), pushUndo: false),
-        onCenter: _centerCurrentCrop,
-        showPixelUnit: true,
-      ),
-    );
-  }
+  LabeledSection _aspectSection() => LabeledSection(
+    icon: Icons.crop_rounded,
+    title: tr('Formato da janela', 'Window shape'),
+    value: cropLabel,
+    originalValue: _ratioLabel(_video.width, _video.height),
+    child: buildCropTabPanel(),
+  );
 
-  /// Aplica o preset de proporção escolhido: cria um recorte customizado,
-  /// remove o recorte ("Original") ou centraliza um recorte na proporção
-  /// fixa selecionada.
-  void _selectAspectPreset(AspectPreset preset) {
-    setState(() {
-      final crop = _cropTab.select(preset, _settings.crop);
-      _settings = crop == null
-          ? _settings.copyWith(clearCrop: true)
-          : _settings.copyWith(crop: crop);
-    });
-  }
+  @override
+  CropRect? get crop => _settings.crop;
 
-  /// Proporção travada pelo preset atual, ou `null` em "Personalizados".
-  double? get _lockedRatio => _cropTab.lockedRatio;
+  @override
+  void setCrop(CropRect? crop, {bool pushUndo = true}) => _update(
+    crop == null
+        ? _settings.copyWith(clearCrop: true)
+        : _settings.copyWith(crop: crop),
+    pushUndo: pushUndo,
+  );
 
-  /// Interpreta o texto digitado no campo de largura e aplica, se válido.
-  /// Avisa quando o valor é ajustado por passar dos limites do vídeo.
-  void _applyCropWidth(String value) {
-    final parsed = int.tryParse(value.trim());
-    if (parsed == null) return;
-    if (parsed > _video.width) {
-      _showMessage(
-        tr(
-          'Largura máxima é ${_video.width}px (tamanho do vídeo original).',
-          'Maximum width is ${_video.width}px (original video size).',
-        ),
-      );
-    } else if (parsed < 2) {
-      _showMessage(tr('A largura mínima é 2px.', 'Minimum width is 2px.'));
-    }
-    final crop = _settings.crop;
-    if (crop == null) return;
-    _update(
-      _settings.copyWith(
-        crop: _crop.withWidth(parsed, crop: crop, ratio: _lockedRatio),
-      ),
-    );
-  }
+  @override
+  CropText get cropSourceName =>
+      (pt: 'tamanho do vídeo original', en: 'original video size');
 
-  /// Interpreta o texto digitado no campo de altura e aplica, se válido.
-  /// Avisa quando o valor é ajustado por passar dos limites do vídeo.
-  void _applyCropHeight(String value) {
-    final parsed = int.tryParse(value.trim());
-    if (parsed == null) return;
-    if (parsed > _video.height) {
-      _showMessage(
-        tr(
-          'Altura máxima é ${_video.height}px (tamanho do vídeo original).',
-          'Maximum height is ${_video.height}px (original video size).',
-        ),
-      );
-    } else if (parsed < 2) {
-      _showMessage(tr('A altura mínima é 2px.', 'Minimum height is 2px.'));
-    }
-    final crop = _settings.crop;
-    if (crop == null) return;
-    _update(
-      _settings.copyWith(
-        crop: _crop.withHeight(parsed, crop: crop, ratio: _lockedRatio),
-      ),
-    );
-  }
-
-  /// Recentraliza o recorte no tamanho padrão do preset atual.
-  /// Botão "Centralizar": leva a janela atual para o centro da mídia sem
-  /// mudar o tamanho dela (antes também voltava ao tamanho padrão do preset).
-  void _centerCurrentCrop() {
-    final crop = _settings.crop;
-    if (crop == null) return;
-    _update(_settings.copyWith(crop: _crop.centered(crop)), pushUndo: true);
-  }
+  @override
+  String get cropUnit => 'px';
 
   /// Seção de velocidade de reprodução do GIF.
   LabeledSection _speedSection() {
@@ -1403,7 +1303,7 @@ class _EditorPageState extends State<EditorPage> {
             divisions: ((max - min) / 0.05).round(),
             value: speed,
             label: '${_formatSpeed(speed)}x',
-            onChangeStart: (_) => _pushUndoCheckpoint(),
+            onChangeStart: (_) => pushUndoCheckpoint(),
             onChanged: (value) {
               _update(_settings.copyWith(speed: value), pushUndo: false);
               _player?.setPlaybackSpeed(value);
@@ -1458,7 +1358,7 @@ class _EditorPageState extends State<EditorPage> {
         // O balão que segue o dedo já mostra o tamanho em pixels, não só a
         // porcentagem — não precisa soltar o slider para ver o resultado.
         label: '$percent% · $width×$height',
-        onChangeStart: (_) => _pushUndoCheckpoint(),
+        onChangeStart: (_) => pushUndoCheckpoint(),
         onChanged: (value) {
           final (newWidth, _) = ConversionSettings.dimensionsForPercent(
             _video,
