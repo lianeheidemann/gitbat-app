@@ -31,6 +31,7 @@ import '../../core/ui/app_message.dart';
 import '../../core/ui/checkerboard_background.dart';
 import '../../core/ui/color_adjust_controls.dart';
 import '../../core/ui/crop/crop_controller.dart';
+import '../../core/ui/crop/crop_orientation.dart';
 import '../../core/ui/crop/crop_tab.dart';
 import '../../core/ui/crop/crop_tab_host.dart';
 import '../../core/models/frame_settings.dart';
@@ -518,7 +519,14 @@ class _SvgEditPageState extends State<SvgEditPage>
             picture,
             CropOverlay(
               bounds: Size(_displayWidth.toDouble(), _displayHeight.toDouble()),
-              crop: crop == null ? null : _toDisplayCrop(crop),
+              crop: crop == null
+                  ? null
+                  : cropToDisplay(
+                      crop,
+                      _transform,
+                      sourceWidth: _sourceWidth,
+                      sourceHeight: _sourceHeight,
+                    ),
               onResize: resizeCropFromHandle,
               onMove: moveCropFromHandle,
               freeform: cropTab.isFreeform,
@@ -702,182 +710,10 @@ class _SvgEditPageState extends State<SvgEditPage>
     );
   }
 
-  /// Converte um [CropRect] do espaço original do SVG pro espaço de exibição
-  /// atual (já girado/espelhado) — só pra desenhar a janela por cima da
-  /// prévia transformada em [_rawPreviewWithHandles]; [SvgEditSettings.crop]
-  /// continua sempre guardado no espaço original.
-  CropRect _toDisplayCrop(CropRect crop) {
-    var x = crop.x;
-    var y = crop.y;
-    var w = crop.width;
-    var h = crop.height;
-    var boundsW = _sourceWidth;
-    var boundsH = _sourceHeight;
-
-    for (var i = 0; i < _settings.rotationQuarterTurns; i++) {
-      final newX = boundsH - (y + h);
-      final newY = x;
-      x = newX;
-      y = newY;
-      final newW = h;
-      final newH = w;
-      w = newW;
-      h = newH;
-      final newBoundsW = boundsH;
-      final newBoundsH = boundsW;
-      boundsW = newBoundsW;
-      boundsH = newBoundsH;
-    }
-    if (_settings.flipHorizontal) x = boundsW - (x + w);
-    if (_settings.flipVertical) y = boundsH - (y + h);
-
-    return CropRect(x: x, y: y, width: w, height: h);
-  }
-
-  CropHandle _mirrorHandleHorizontally(CropHandle handle) => switch (handle) {
-    CropHandle.topLeft => CropHandle.topRight,
-    CropHandle.topRight => CropHandle.topLeft,
-    CropHandle.bottomLeft => CropHandle.bottomRight,
-    CropHandle.bottomRight => CropHandle.bottomLeft,
-    CropHandle.left => CropHandle.right,
-    CropHandle.right => CropHandle.left,
-    CropHandle.top => CropHandle.top,
-    CropHandle.bottom => CropHandle.bottom,
-  };
-
-  CropHandle _mirrorHandleVertically(CropHandle handle) => switch (handle) {
-    CropHandle.topLeft => CropHandle.bottomLeft,
-    CropHandle.bottomLeft => CropHandle.topLeft,
-    CropHandle.topRight => CropHandle.bottomRight,
-    CropHandle.bottomRight => CropHandle.topRight,
-    CropHandle.top => CropHandle.bottom,
-    CropHandle.bottom => CropHandle.top,
-    CropHandle.left => CropHandle.left,
-    CropHandle.right => CropHandle.right,
-  };
-
-  /// Um passo pra trás no ciclo horário de cantos/lados — desfaz um quarto
-  /// de volta de rotação na identidade do handle (ex.: o que a pessoa vê
-  /// como canto superior-direito, com a arte girada 90°, é o canto
-  /// superior-esquerdo no espaço original).
-  CropHandle _undoQuarterTurn(CropHandle handle) => switch (handle) {
-    CropHandle.topLeft => CropHandle.bottomLeft,
-    CropHandle.topRight => CropHandle.topLeft,
-    CropHandle.bottomRight => CropHandle.topRight,
-    CropHandle.bottomLeft => CropHandle.bottomRight,
-    CropHandle.top => CropHandle.left,
-    CropHandle.right => CropHandle.top,
-    CropHandle.bottom => CropHandle.right,
-    CropHandle.left => CropHandle.bottom,
-  };
-
-  /// Converte o handle e o delta arrastados na prévia — que mostra a arte já
-  /// girada/espelhada — para o handle e o delta equivalentes no espaço
-  /// original, onde [SvgEditSettings.crop] é definido. Sem isso, arrastar um
-  /// canto com rotação/espelhamento ativos mexeria no lado errado do
-  /// recorte. Desfaz na ordem inversa de como a prévia compõe a transformação
-  /// (girar primeiro, espelhar depois — ver [_rawPreviewWithHandles]):
-  /// primeiro desfaz o espelhamento, depois a rotação.
-  (CropHandle, Offset) _toSourceHandleAndDelta(
-    CropHandle handle,
-    Offset delta,
-  ) {
-    var h = handle;
-    var dx = delta.dx;
-    var dy = delta.dy;
-
-    if (_settings.flipHorizontal) {
-      h = _mirrorHandleHorizontally(h);
-      dx = -dx;
-    }
-    if (_settings.flipVertical) {
-      h = _mirrorHandleVertically(h);
-      dy = -dy;
-    }
-    for (var i = 0; i < _settings.rotationQuarterTurns; i++) {
-      h = _undoQuarterTurn(h);
-      final nextDx = dy;
-      final nextDy = -dx;
-      dx = nextDx;
-      dy = nextDy;
-    }
-
-    return (h, Offset(dx, dy));
-  }
-
-  /// Converte o arraste de uma alça (em pixels da prévia exibida) para
-  /// unidades do SVG e recalcula o recorte, livre ou travado à proporção
-  /// selecionada.
-  ///
-  /// O recorte é medido no espaço original do SVG, mas a alça é arrastada
-  /// sobre a prévia já girada/espelhada — daí o [_toSourceHandleAndDelta]
-  /// antes de entregar o delta ao [CropController], que cuida da sobra
-  /// fracionária de um frame de gesto pro próximo. Sem acumular essa sobra,
-  /// num SVG pequeno exibido bem maior que o tamanho nativo a maioria dos
-  /// frames arredondaria pra zero e, de vez em quando, um frame com delta
-  /// maior daria um salto de vários pixels — o "pulando de um lado pro
-  /// outro" que motivou o acúmulo.
+  /// A janela é medida no espaço original do SVG, mas arrastada sobre a
+  /// prévia já girada/espelhada.
   @override
-  void resizeCropFromHandle(
-    CropHandle displayHandle,
-    Offset rawDisplayDelta,
-    Size previewSize,
-  ) {
-    final crop = _settings.crop;
-    if (crop == null || previewSize.width <= 0 || previewSize.height <= 0) {
-      return;
-    }
-
-    final scaledDelta = Offset(
-      rawDisplayDelta.dx * _displayWidth / previewSize.width,
-      rawDisplayDelta.dy * _displayHeight / previewSize.height,
-    );
-    final (handle, sourceDelta) = _toSourceHandleAndDelta(
-      displayHandle,
-      scaledDelta,
-    );
-
-    // `lockedRatio` não é invertido para 90°/270° — um preset travado
-    // (não "Personalizado") combinado com rotação ímpar pode desenhar a
-    // janela um pouco fora da proporção que aparece na tela. O caso
-    // relatado (arraste "pulando"/reset visual) usa sempre "Personalizado"
-    // (sem proporção travada), então não esbarra nisso.
-    final next = cropTab.rules.resizeBy(
-      crop: crop,
-      handle: handle,
-      sourceDelta: sourceDelta,
-      ratio: cropTab.lockedRatio,
-    );
-    if (next == null) return;
-    _update(_settings.copyWith(crop: next));
-  }
-
-  /// Mesma conversão de espaço de [resizeCropFromHandle], para o botão de
-  /// mover a janela inteira. Mover não tem "handle" (é sempre a janela
-  /// inteira), então só o delta precisa ser desfeito, sem
-  /// [_toSourceHandleAndDelta] remapear identidade de canto/lado.
-  @override
-  void moveCropFromHandle(Offset rawDisplayDelta, Size previewSize) {
-    final crop = _settings.crop;
-    if (crop == null || previewSize.width <= 0 || previewSize.height <= 0) {
-      return;
-    }
-
-    var dx = rawDisplayDelta.dx * _displayWidth / previewSize.width;
-    var dy = rawDisplayDelta.dy * _displayHeight / previewSize.height;
-    if (_settings.flipHorizontal) dx = -dx;
-    if (_settings.flipVertical) dy = -dy;
-    for (var i = 0; i < _settings.rotationQuarterTurns; i++) {
-      final nextDx = dy;
-      final nextDy = -dx;
-      dx = nextDx;
-      dy = nextDy;
-    }
-
-    final next = cropTab.rules.moveBy(crop: crop, sourceDelta: Offset(dx, dy));
-    if (next == null) return;
-    _update(_settings.copyWith(crop: next));
-  }
+  OutputTransform get cropPreviewTransform => _transform;
 
   /// O giro/espelhamento desta tela no formato que [RotateFlipPanel] usa.
   /// Aqui ele gira o espaço de trabalho inteiro (o recorte passa a ser

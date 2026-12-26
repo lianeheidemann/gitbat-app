@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/aspect_preset.dart';
 import '../../models/crop_rect.dart';
+import '../../models/output_transform.dart';
 import '../app_message.dart';
 import 'crop_overlay.dart';
 import 'crop_tab.dart';
@@ -39,6 +40,10 @@ mixin CropTabHost<T extends StatefulWidget> on State<T> {
   /// Distância, em pixels da prévia, em que a janela "gruda" no centro da
   /// fonte ao ser movida — `null` para não grudar.
   double? get cropCenterSnap => null;
+
+  /// Giro e espelho já aplicados à prévia em que a janela é arrastada — o
+  /// recorte continua medido na fonte original.
+  OutputTransform get cropPreviewTransform => OutputTransform.identity;
 
   bool _trimming = false;
 
@@ -145,6 +150,7 @@ mixin CropTabHost<T extends StatefulWidget> on State<T> {
       handle,
       displayDelta,
       previewSize,
+      preview: cropPreviewTransform,
     );
     if (next != null) setCrop(next);
   }
@@ -156,6 +162,7 @@ mixin CropTabHost<T extends StatefulWidget> on State<T> {
       displayDelta,
       previewSize,
       centerSnap: cropCenterSnap,
+      preview: cropPreviewTransform,
     );
     if (next != null) setCrop(next);
   }

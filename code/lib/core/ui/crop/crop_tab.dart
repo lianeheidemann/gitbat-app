@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../../models/aspect_preset.dart';
 import '../../models/crop_rect.dart';
+import '../../models/output_transform.dart';
 import '../labeled_section.dart';
 import 'crop_controller.dart';
+import 'crop_orientation.dart';
 import 'crop_overlay.dart';
 import 'crop_size_fields.dart';
 
@@ -69,27 +71,46 @@ class CropTabController {
   }
 
   /// Um arraste de [displayDelta] numa prévia de [previewSize] (que mostra a
-  /// fonte inteira) em pixels da fonte.
-  Offset toSourceDelta(Offset displayDelta, Size previewSize) => Offset(
-    displayDelta.dx * rules.sourceWidth / previewSize.width,
-    displayDelta.dy * rules.sourceHeight / previewSize.height,
-  );
+  /// fonte inteira, com [preview] aplicado) em pixels da fonte.
+  Offset toSourceDelta(
+    Offset displayDelta,
+    Size previewSize, {
+    OutputTransform preview = OutputTransform.identity,
+  }) {
+    final (width, height) = transformedCanvasSize(
+      preview,
+      rules.sourceWidth,
+      rules.sourceHeight,
+    );
+    return displayDeltaToSource(
+      Offset(
+        displayDelta.dx * width / previewSize.width,
+        displayDelta.dy * height / previewSize.height,
+      ),
+      preview,
+    );
+  }
 
   /// [crop] depois de arrastar a alça [handle] por [displayDelta] na prévia,
   /// livre ou travado ao preset marcado. `null` quando nada muda.
+  ///
+  /// A proporção travada não é invertida quando [preview] deita a fonte: um
+  /// preset travado com giro de 90°/270° pode desenhar a janela fora da
+  /// proporção que aparece na tela.
   CropRect? resizeFromDisplay(
     CropRect? crop,
     CropHandle handle,
     Offset displayDelta,
-    Size previewSize,
-  ) {
+    Size previewSize, {
+    OutputTransform preview = OutputTransform.identity,
+  }) {
     if (crop == null || previewSize.width <= 0 || previewSize.height <= 0) {
       return null;
     }
     return rules.resizeBy(
       crop: crop,
-      handle: handle,
-      sourceDelta: toSourceDelta(displayDelta, previewSize),
+      handle: displayHandleToSource(handle, preview),
+      sourceDelta: toSourceDelta(displayDelta, previewSize, preview: preview),
       ratio: lockedRatio,
     );
   }
@@ -103,13 +124,15 @@ class CropTabController {
     Offset displayDelta,
     Size previewSize, {
     double? centerSnap,
+    OutputTransform preview = OutputTransform.identity,
   }) {
     if (crop == null || previewSize.width <= 0 || previewSize.height <= 0) {
       return null;
     }
     return rules.moveBy(
       crop: crop,
-      sourceDelta: toSourceDelta(displayDelta, previewSize),
+      sourceDelta: toSourceDelta(displayDelta, previewSize, preview: preview),
+      // Uma distância, não um arraste: não tem direção para girar.
       snapDistance: centerSnap == null
           ? null
           : toSourceDelta(Offset(centerSnap, centerSnap), previewSize),
