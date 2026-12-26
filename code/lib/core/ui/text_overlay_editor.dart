@@ -280,55 +280,23 @@ class TextOverlayStack extends StatelessWidget {
       rotation: item.rotation,
       canvasSize: canvasSize,
     );
-    final drag = controller.handleDrag;
 
-    void apply(double scale, double rotation) => onChanged(
-      texts.replacingText(
-        id,
-        item.copyWith(
-          centerX: item.centerX,
-          centerY: item.centerY,
-          scale: scale,
-          rotation: rotation,
+    return overlayTransformHandles(
+      points: points,
+      scale: item.scale,
+      rotation: item.rotation,
+      minScale: CollageTextItem.minScale,
+      maxScale: CollageTextItem.maxScale,
+      canvasSize: canvasSize,
+      drag: controller.handleDrag,
+      onChanged: (scale, rotation) => onChanged(
+        texts.replacingText(
+          id,
+          item.copyWith(scale: scale, rotation: rotation),
         ),
       ),
+      onFirstChange: onGestureStart,
     );
-
-    return [
-      OverlayHandle(
-        center: points.bottomRight,
-        icon: Icons.open_in_full_rounded,
-        iconSize: 12,
-        onPointerDown: (_) => drag.startResize(),
-        onPointerMove: (event) {
-          final scale = drag.resize(
-            event,
-            scale: item.scale,
-            rotation: item.rotation,
-            minScale: CollageTextItem.minScale,
-            maxScale: CollageTextItem.maxScale,
-            canvasSize: canvasSize,
-            onFirstChange: onGestureStart,
-          );
-          if (scale != null) apply(scale, item.rotation);
-        },
-      ),
-      OverlayHandle(
-        center: points.topRight,
-        icon: Icons.rotate_right_rounded,
-        iconSize: 14,
-        onPointerDown: (_) => drag.startRotate(points.topRight),
-        onPointerMove: (event) {
-          final rotation = drag.rotate(
-            event,
-            center: points.center,
-            rotation: item.rotation,
-            onFirstChange: onGestureStart,
-          );
-          if (rotation != null) apply(item.scale, rotation);
-        },
-      ),
-    ];
   }
 }
 

@@ -145,47 +145,23 @@ class StickerOverlayStack extends StatelessWidget {
       rotation: item.rotation,
       canvasSize: canvasSize,
     );
-    final drag = controller.handleDrag;
 
     return [
-      OverlayHandle(
-        key: const ValueKey('stickerResizeHandle'),
-        center: points.bottomRight,
-        icon: Icons.open_in_full_rounded,
-        iconSize: 13,
-        onPointerDown: (_) => drag.startResize(),
-        onPointerMove: (event) {
-          final scale = drag.resize(
-            event,
-            scale: item.scale,
-            rotation: item.rotation,
-            minScale: CollageSticker.minScale,
-            maxScale: CollageSticker.maxScale,
-            canvasSize: canvasSize,
-            onFirstChange: onGestureStart,
-          );
-          if (scale != null) {
-            _apply(item, item.centerX, item.centerY, scale, item.rotation);
-          }
-        },
-      ),
-      OverlayHandle(
-        key: const ValueKey('stickerRotateHandle'),
-        center: points.topRight,
-        icon: Icons.rotate_right_rounded,
-        iconSize: 13,
-        onPointerDown: (_) => drag.startRotate(points.topRight),
-        onPointerMove: (event) {
-          final rotation = drag.rotate(
-            event,
-            center: points.center,
-            rotation: item.rotation,
-            onFirstChange: onGestureStart,
-          );
-          if (rotation != null) {
-            _apply(item, item.centerX, item.centerY, item.scale, rotation);
-          }
-        },
+      ...overlayTransformHandles(
+        points: points,
+        scale: item.scale,
+        rotation: item.rotation,
+        minScale: CollageSticker.minScale,
+        maxScale: CollageSticker.maxScale,
+        canvasSize: canvasSize,
+        drag: controller.handleDrag,
+        onChanged: (scale, rotation) =>
+            _apply(item, item.centerX, item.centerY, scale, rotation),
+        onFirstChange: onGestureStart,
+        resizeKey: const ValueKey('stickerResizeHandle'),
+        rotateKey: const ValueKey('stickerRotateHandle'),
+        resizeIconSize: 13,
+        rotateIconSize: 13,
       ),
       OverlayHandle(
         key: const ValueKey('stickerRemoveHandle'),

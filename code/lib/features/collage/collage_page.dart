@@ -58,43 +58,6 @@ import '../../core/ui/dialog_title.dart';
 import '../../core/ui/edit_history.dart';
 import '../../app/editor_defaults.dart';
 
-/// Geometria do sticker/texto selecionado, na medida necessária para
-/// posicionar as alças de redimensionar/girar por fora dele (ver
-/// `_CollagePageState._selectedHandlesLayer`) — junto de como escrever a
-/// transformação de volta no item certo, já que sticker e texto usam
-/// `copyWith`/`replacingSticker`/`replacingText` diferentes.
-class _SelectedOverlayGeometry {
-  const _SelectedOverlayGeometry({
-    required this.centerX,
-    required this.centerY,
-    required this.scale,
-    required this.rotation,
-    required this.minScale,
-    required this.maxScale,
-    required this.naturalSize,
-    required this.apply,
-  });
-
-  final double centerX;
-  final double centerY;
-  final double scale;
-  final double rotation;
-  final double minScale;
-  final double maxScale;
-
-  /// Tamanho do conteúdo em escala 1 — o efetivo na tela é
-  /// `naturalSize * scale`.
-  final Size naturalSize;
-
-  final void Function(
-    double centerX,
-    double centerY,
-    double scale,
-    double rotation,
-  )
-  apply;
-}
-
 /// Abas fixas no rodapé da tela de montagem — cada uma abre um painel com o
 /// conteúdo daquela seção logo acima da barra de abas, substituindo a antiga
 /// lista rolável de cards expansíveis.
@@ -1288,27 +1251,39 @@ class _CollagePageState extends State<CollagePage> {
     return Size(refSize, refSize);
   }
 
-  /// Geometria + como aplicar a transformação de volta, para o sticker ou
-  /// texto selecionado agora — `null` fora das abas "Stickers"/"Texto" ou
-  /// sem nada selecionado (mesma regra de [_activeSelectionId]).
-  _SelectedOverlayGeometry? _selectedOverlayGeometry(Size canvasSize) {
+  /// Gesto em andamento das alças de redimensionar/girar.
+  final _handleDrag = OverlayHandleDrag();
+
+  /// As duas alças do sticker ou texto selecionado, sempre por cima de tudo —
+  /// ver o doc de `CollageOverlayView` para o porquê de não morarem mais
+  /// dentro dele. Vazio fora das abas "Stickers"/"Texto" ou sem nada
+  /// selecionado (mesma regra de [_activeSelectionId]).
+  List<Widget> _selectedHandlesWidgets(Size canvasSize) {
     final id = _activeSelectionId;
-    if (id == null) return null;
+    if (id == null) return const [];
 
     final sticker = _findSticker(id);
     if (sticker != null) {
-      return _SelectedOverlayGeometry(
-        centerX: sticker.centerX,
-        centerY: sticker.centerY,
+      return overlayTransformHandles(
+        points: overlayHandlePoints(
+          centerX: sticker.centerX,
+          centerY: sticker.centerY,
+          naturalSize: _stickerNaturalSize(sticker, canvasSize),
+          scale: sticker.scale,
+          rotation: sticker.rotation,
+          canvasSize: canvasSize,
+        ),
         scale: sticker.scale,
         rotation: sticker.rotation,
         minScale: CollageSticker.minScale,
         maxScale: CollageSticker.maxScale,
-        naturalSize: _stickerNaturalSize(sticker, canvasSize),
-        apply: (cx, cy, s, r) => _update(
+        canvasSize: canvasSize,
+        drag: _handleDrag,
+        onFirstChange: _pushUndoCheckpoint,
+        onChanged: (scale, rotation) => _update(
           _settings.replacingSticker(
             id,
-            sticker.copyWith(centerX: cx, centerY: cy, scale: s, rotation: r),
+            sticker.copyWith(scale: scale, rotation: rotation),
           ),
           pushUndo: false,
         ),
@@ -1316,92 +1291,31 @@ class _CollagePageState extends State<CollagePage> {
     }
 
     final text = _findText(id);
-    if (text != null) {
-      return _SelectedOverlayGeometry(
+    if (text == null) return const [];
+    return overlayTransformHandles(
+      points: overlayHandlePoints(
         centerX: text.centerX,
         centerY: text.centerY,
+        naturalSize: textOverlayNaturalSize(text, canvasSize),
         scale: text.scale,
         rotation: text.rotation,
-        minScale: CollageTextItem.minScale,
-        maxScale: CollageTextItem.maxScale,
-        naturalSize: textOverlayNaturalSize(text, canvasSize),
-        apply: (cx, cy, s, r) => _update(
-          _settings.replacingText(
-            id,
-            text.copyWith(centerX: cx, centerY: cy, scale: s, rotation: r),
-          ),
-          pushUndo: false,
-        ),
-      );
-    }
-    return null;
-  }
-
-  /// Gesto em andamento das alças de redimensionar/girar.
-  final _handleDrag = OverlayHandleDrag();
-
-  /// As duas alças do item selecionado, sempre por cima de tudo — ver o doc
-  /// de `CollageOverlayView` para o porquê de não morarem mais dentro dele.
-  List<Widget> _selectedHandlesWidgets(Size canvasSize) {
-    final geometry = _selectedOverlayGeometry(canvasSize);
-    if (geometry == null) return const [];
-
-    final points = overlayHandlePoints(
-      centerX: geometry.centerX,
-      centerY: geometry.centerY,
-      naturalSize: geometry.naturalSize,
-      scale: geometry.scale,
-      rotation: geometry.rotation,
+        canvasSize: canvasSize,
+      ),
+      scale: text.scale,
+      rotation: text.rotation,
+      minScale: CollageTextItem.minScale,
+      maxScale: CollageTextItem.maxScale,
       canvasSize: canvasSize,
+      drag: _handleDrag,
+      onFirstChange: _pushUndoCheckpoint,
+      onChanged: (scale, rotation) => _update(
+        _settings.replacingText(
+          id,
+          text.copyWith(scale: scale, rotation: rotation),
+        ),
+        pushUndo: false,
+      ),
     );
-
-    return [
-      OverlayHandle(
-        center: points.bottomRight,
-        icon: Icons.open_in_full_rounded,
-        iconSize: 12,
-        onPointerDown: (_) => _handleDrag.startResize(),
-        onPointerMove: (event) {
-          final scale = _handleDrag.resize(
-            event,
-            scale: geometry.scale,
-            rotation: geometry.rotation,
-            minScale: geometry.minScale,
-            maxScale: geometry.maxScale,
-            canvasSize: canvasSize,
-            onFirstChange: _pushUndoCheckpoint,
-          );
-          if (scale == null) return;
-          geometry.apply(
-            geometry.centerX,
-            geometry.centerY,
-            scale,
-            geometry.rotation,
-          );
-        },
-      ),
-      OverlayHandle(
-        center: points.topRight,
-        icon: Icons.rotate_right_rounded,
-        iconSize: 14,
-        onPointerDown: (_) => _handleDrag.startRotate(points.topRight),
-        onPointerMove: (event) {
-          final rotation = _handleDrag.rotate(
-            event,
-            center: points.center,
-            rotation: geometry.rotation,
-            onFirstChange: _pushUndoCheckpoint,
-          );
-          if (rotation == null) return;
-          geometry.apply(
-            geometry.centerX,
-            geometry.centerY,
-            geometry.scale,
-            rotation,
-          );
-        },
-      ),
-    ];
   }
 
   Widget? _selectionToolbar() {

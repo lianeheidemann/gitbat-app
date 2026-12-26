@@ -97,11 +97,18 @@ class OverlayHandleDrag {
   }
 }
 
+/// Ver [overlayHandlePoints].
+typedef OverlayHandlePoints = ({
+  Offset center,
+  Offset topLeft,
+  Offset topRight,
+  Offset bottomRight,
+});
+
 /// Onde ficam as alças de um item sobreposto no canvas de [canvasSize]: o
 /// centro dele e três cantos da caixa girada ([naturalSize] vezes [scale]).
 /// Calculado, sem medir nada em tempo de execução.
-({Offset center, Offset topLeft, Offset topRight, Offset bottomRight})
-overlayHandlePoints({
+OverlayHandlePoints overlayHandlePoints({
   required double centerX,
   required double centerY,
   required Size naturalSize,
@@ -128,6 +135,62 @@ overlayHandlePoints({
     bottomRight: center + rotate(Offset(halfW, halfH)),
   );
 }
+
+/// As alças de redimensionar (canto de baixo à direita) e girar (canto de
+/// cima à direita) do item sobreposto selecionado, para somar à pilha da
+/// prévia. [onChanged] recebe a escala e a rotação novas a cada passo do
+/// arrasto; [onFirstChange] vem uma vez antes, para o ponto de desfazer.
+List<Widget> overlayTransformHandles({
+  required OverlayHandlePoints points,
+  required double scale,
+  required double rotation,
+  required double minScale,
+  required double maxScale,
+  required Size canvasSize,
+  required OverlayHandleDrag drag,
+  required void Function(double scale, double rotation) onChanged,
+  VoidCallback? onFirstChange,
+  Key? resizeKey,
+  Key? rotateKey,
+  double resizeIconSize = 12,
+  double rotateIconSize = 14,
+}) => [
+  OverlayHandle(
+    key: resizeKey,
+    center: points.bottomRight,
+    icon: Icons.open_in_full_rounded,
+    iconSize: resizeIconSize,
+    onPointerDown: (_) => drag.startResize(),
+    onPointerMove: (event) {
+      final newScale = drag.resize(
+        event,
+        scale: scale,
+        rotation: rotation,
+        minScale: minScale,
+        maxScale: maxScale,
+        canvasSize: canvasSize,
+        onFirstChange: onFirstChange,
+      );
+      if (newScale != null) onChanged(newScale, rotation);
+    },
+  ),
+  OverlayHandle(
+    key: rotateKey,
+    center: points.topRight,
+    icon: Icons.rotate_right_rounded,
+    iconSize: rotateIconSize,
+    onPointerDown: (_) => drag.startRotate(points.topRight),
+    onPointerMove: (event) {
+      final newRotation = drag.rotate(
+        event,
+        center: points.center,
+        rotation: rotation,
+        onFirstChange: onFirstChange,
+      );
+      if (newRotation != null) onChanged(scale, newRotation);
+    },
+  ),
+];
 
 /// Uma alça (redimensionar, girar ou remover) do item selecionado: um
 /// círculo de 24 centrado em [center], com área de toque de 48 — o mínimo
