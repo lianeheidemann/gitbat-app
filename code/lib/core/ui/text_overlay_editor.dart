@@ -410,13 +410,13 @@ class TextOverlayPanel extends StatelessWidget {
     final text = controller.textController.text.trim();
     if (text.isEmpty) return;
     final editingId = controller.editingId;
+    // O texto em edição pode ter sumido (desfazer, por exemplo): o que foi
+    // digitado vira então um texto novo, em vez de se perder.
+    final edited = editingId == null ? null : texts.findText(editingId);
     onGestureStart?.call();
-    if (editingId != null) {
-      final item = texts.findText(editingId);
-      if (item != null) {
-        onChanged(texts.replacingText(editingId, item.copyWith(text: text)));
-      }
-      controller.finishEdit();
+    if (editingId != null) controller.finishEdit();
+    if (edited != null) {
+      onChanged(texts.replacingText(edited.id, edited.copyWith(text: text)));
     } else {
       final item = CollageTextItem(
         id: 't_${DateTime.now().microsecondsSinceEpoch}',
@@ -468,20 +468,9 @@ class TextOverlayPanel extends StatelessWidget {
 
   void _duplicate(CollageTextItem item) {
     onGestureStart?.call();
-    final newItem = CollageTextItem(
+    final newItem = item.duplicated(
       id: 't_${DateTime.now().microsecondsSinceEpoch}',
-      text: item.text,
-      color: item.color,
-      backgroundColor: item.backgroundColor,
-      backgroundCornerRatio: item.backgroundCornerRatio,
-      fontSizeRatio: item.fontSizeRatio,
-      bold: item.bold,
-      centerX: (item.centerX + 0.05).clamp(0.0, 1.0),
-      centerY: (item.centerY + 0.05).clamp(0.0, 1.0),
-      scale: item.scale,
-      rotation: item.rotation,
       zIndex: texts.nextTextZIndex,
-      fontFamily: item.fontFamily,
     );
     onChanged([...texts, newItem]);
     controller.select(newItem.id);
@@ -504,6 +493,7 @@ class TextOverlayPanel extends StatelessWidget {
   void _remove(CollageTextItem item) {
     onGestureStart?.call();
     onChanged(texts.removingText(item.id));
+    if (controller.editingId == item.id) controller.cancelEdit();
     controller.select(null);
   }
 }

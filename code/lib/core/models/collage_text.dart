@@ -99,7 +99,18 @@ class CollageTextItem {
     scale: 1.0,
   );
 
+  /// Cópia com [id] próprio, um pouco deslocada para não nascer escondida
+  /// em cima do original.
+  CollageTextItem duplicated({required String id, required int zIndex}) =>
+      copyWith(
+        id: id,
+        centerX: (centerX + 0.05).clamp(0.0, 1.0),
+        centerY: (centerY + 0.05).clamp(0.0, 1.0),
+        zIndex: zIndex,
+      );
+
   CollageTextItem copyWith({
+    String? id,
     String? text,
     Color? color,
     Color? backgroundColor,
@@ -116,7 +127,7 @@ class CollageTextItem {
     bool clearFontFamily = false,
   }) {
     return CollageTextItem(
-      id: id,
+      id: id ?? this.id,
       text: text ?? this.text,
       color: color ?? this.color,
       backgroundColor: clearBackgroundColor

@@ -391,8 +391,7 @@ class _CollagePageState extends State<CollagePage> {
   /// botões sem efeito nenhum.
   void _dropSelectionIfGone() {
     final id = _selectedOverlayId;
-    if (id == null) return;
-    if (_findSticker(id) == null && _findText(id) == null) {
+    if (id != null && _findSticker(id) == null && _findText(id) == null) {
       _selectedOverlayId = null;
     }
     // Desfazer/remover a caixa que estava sendo editada deixava o campo do
@@ -1768,16 +1767,8 @@ class _CollagePageState extends State<CollagePage> {
     if (isText) {
       final item = _findText(id);
       if (item == null) return;
-      final newItem = CollageTextItem(
+      final newItem = item.duplicated(
         id: 't_${DateTime.now().microsecondsSinceEpoch}',
-        text: item.text,
-        color: item.color,
-        fontSizeRatio: item.fontSizeRatio,
-        bold: item.bold,
-        centerX: (item.centerX + 0.05).clamp(0.0, 1.0),
-        centerY: (item.centerY + 0.05).clamp(0.0, 1.0),
-        scale: item.scale,
-        rotation: item.rotation,
         zIndex: _settings.nextZIndex,
       );
       _update(_settings.addingText(newItem));
@@ -1841,7 +1832,7 @@ class _CollagePageState extends State<CollagePage> {
     _update(
       isText ? _settings.removingText(id) : _settings.removingSticker(id),
     );
-    setState(() => _selectedOverlayId = null);
+    setState(_dropSelectionIfGone);
   }
 
   // ---------------------------------------------------------------------
