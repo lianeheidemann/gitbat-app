@@ -46,7 +46,7 @@ import '../../core/ui/editor_tabs_footer.dart';
 import '../../core/ui/export_progress_dialog.dart';
 import 'widgets/canvas_size_panel.dart';
 import 'widgets/eraser_mask_overlay.dart';
-import '../../core/ui/option_pill_button.dart';
+import 'widgets/eraser_panel.dart';
 import '../../core/ui/photo_placement_view.dart';
 import '../../core/ui/preview_settings_panel.dart';
 import '../../core/ui/rotate_flip_panel.dart';
@@ -1037,7 +1037,7 @@ class _PhotoFramePageState extends State<PhotoFramePage>
 
   /// Pincel, Borracha e Transparência (numa foto parada a transparência
   /// também vale) e, por último, a Borracha mágica — que traz a própria
-  /// prévia e os próprios controles ([_eraserSection]).
+  /// prévia e os próprios controles ([EraserPanel]).
   Widget _drawingSection() {
     final busy = _saving || _sharing || _erasing;
     return DrawingPanel(
@@ -1058,7 +1058,7 @@ class _PhotoFramePageState extends State<PhotoFramePage>
           onSelected: () => setState(() => _magicEraserActive = true),
         ),
       ],
-      body: _magicEraserActive ? _eraserSection() : null,
+      body: _magicEraserActive ? _eraserPanel() : null,
       sourceShortestSide:
           (_photo.width < _photo.height ? _photo.width : _photo.height)
               .toDouble(),
@@ -1086,202 +1086,21 @@ class _PhotoFramePageState extends State<PhotoFramePage>
   // Borracha mágica (quarta ferramenta da aba "Pincel")
   // ---------------------------------------------------------------------
 
-  /// O painel da Borracha mágica, abaixo da linha de ferramentas do Pincel.
-  /// A ordem segue o uso: escolher como marcar, ajustar o tamanho e a
-  /// qualidade, apagar — e só depois os botões de arrependimento. Divisórias
-  /// separam os três blocos. O estado da seleção vai no resumo da aba.
-  ///
-  /// Tudo é compacto de propósito (rótulos de 13sp, botões de escolha de
-  /// 34dp) para caber numa tela de 360dp, e nenhum texto usa reticências:
-  /// o que não cabe encolhe um pouco em vez de virar "Nor…".
-  Widget _eraserSection() {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final radius = brushRadiusFor(_brushPercent, _photo.width, _photo.height);
-    final divider = Divider(
-      height: 20,
-      color: scheme.outlineVariant.withValues(alpha: 0.5),
-    );
-    final rowLabel = theme.textTheme.bodyMedium?.copyWith(fontSize: 13);
-    final actionText = theme.textTheme.titleSmall?.copyWith(
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
-    );
-    final linkText = theme.textTheme.labelLarge?.copyWith(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-    );
-    final linkStyle = TextButton.styleFrom(
-      textStyle: linkText,
-      visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            // Marcar, Retângulo e Laço na primeira linha, como no mockup;
-            // "Desmarcar" (que não está nele) vem por último e cai na linha
-            // de baixo nas telas estreitas.
-            for (final tool in const [
-              EraserTool.brush,
-              EraserTool.rectangle,
-              EraserTool.lasso,
-              EraserTool.unbrush,
-            ])
-              OptionPillButton(
-                label: tool.label,
-                icon: _eraserToolIcon(tool),
-                selected: _eraserTool == tool,
-                onPressed: _erasing
-                    ? null
-                    : () => setState(() => _eraserTool = tool),
-              ),
-          ],
-        ),
-        divider,
-        // O slider só faz sentido para as ferramentas que têm espessura; o
-        // laço e o retângulo desenham área fechada.
-        if (!_eraserTool.isArea) ...[
-          SizedBox(
-            height: 36,
-            child: Row(
-              children: [
-                Text(tr('Tamanho do pincel', 'Brush size'), style: rowLabel),
-                Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 4,
-                      overlayShape: const RoundSliderOverlayShape(
-                        overlayRadius: 14,
-                      ),
-                    ),
-                    child: Slider(
-                      min: 0.5,
-                      max: 20,
-                      divisions: 39,
-                      value: _brushPercent,
-                      label: '${radius.round() * 2}px',
-                      onChanged: _erasing
-                          ? null
-                          : (v) => setState(() => _brushPercent = v),
-                    ),
-                  ),
-                ),
-                Text(
-                  '${radius.round() * 2}px',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-        ],
-        Row(
-          children: [
-            Text(tr('Qualidade', 'Quality'), style: rowLabel),
-            const SizedBox(width: 12),
-            for (final (i, quality) in EraserQuality.values.indexed) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(
-                child: OptionPillButton(
-                  label: quality.label,
-                  selected: _eraserQuality == quality,
-                  showCheck: true,
-                  expand: true,
-                  onPressed: _erasing
-                      ? null
-                      : () => setState(() => _eraserQuality = quality),
-                ),
-              ),
-            ],
-          ],
-        ),
-        divider,
-        Row(
-          children: [
-            Expanded(
-              flex: 72,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(40),
-                  shape: const StadiumBorder(),
-                  textStyle: actionText,
-                ),
-                onPressed: (_eraserMask.isEmpty || _erasing) ? null : _erase,
-                icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
-                label: Text(tr('Apagar', 'Erase')),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 28,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(40),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  shape: const StadiumBorder(),
-                  side: BorderSide(color: scheme.outline),
-                  textStyle: actionText,
-                ),
-                onPressed: (_eraserMask.isEmpty || _erasing)
-                    ? null
-                    : () => setState(() => _eraserMask = EraserMask.empty),
-                child: Text(tr('Limpar', 'Clear')),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Wrap(
-          spacing: 4,
-          children: [
-            if (_eraserMask.strokes.isNotEmpty && !_erasing)
-              TextButton.icon(
-                style: linkStyle,
-                onPressed: () =>
-                    setState(() => _eraserMask = _eraserMask.removeLast()),
-                icon: const Icon(Icons.undo_rounded, size: 18),
-                label: Text(tr('Desfazer traço', 'Undo stroke')),
-              ),
-            // Só aparece depois de uma apagada: outra semente dá outro
-            // resultado para a mesma seleção, que é a saída quando o
-            // primeiro preenchimento não convence.
-            if (_canRetryErase && !_erasing)
-              TextButton.icon(
-                style: linkStyle,
-                onPressed: _retryErase,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(tr('Tentar de novo', 'Try again')),
-              ),
-            if (_drawZoom.isZoomed)
-              TextButton.icon(
-                style: linkStyle,
-                onPressed: _drawZoom.reset,
-                icon: const Icon(Icons.zoom_out_map_rounded, size: 18),
-                label: Text(tr('Enquadrar', 'Fit to view')),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  IconData _eraserToolIcon(EraserTool tool) => switch (tool) {
-    // Marcador, e não pincel: o Pincel de verdade é a ferramenta de cima.
-    EraserTool.brush => Icons.border_color_rounded,
-    EraserTool.unbrush => Icons.remove_circle_outline_rounded,
-    EraserTool.rectangle => Icons.crop_square_rounded,
-    EraserTool.lasso => Icons.highlight_alt_rounded,
-  };
+  Widget _eraserPanel() => EraserPanel(
+    mask: _eraserMask,
+    onMaskChanged: (mask) => setState(() => _eraserMask = mask),
+    tool: _eraserTool,
+    onToolChanged: (tool) => setState(() => _eraserTool = tool),
+    brushPercent: _brushPercent,
+    brushRadius: brushRadiusFor(_brushPercent, _photo.width, _photo.height),
+    onBrushPercentChanged: (percent) => setState(() => _brushPercent = percent),
+    quality: _eraserQuality,
+    onQualityChanged: (quality) => setState(() => _eraserQuality = quality),
+    erasing: _erasing,
+    onErase: _erase,
+    onRetry: _canRetryErase ? _retryErase : null,
+    onFitView: _drawZoom.isZoomed ? _drawZoom.reset : null,
+  );
 
   /// Apaga a seleção atual. Cada apagada é um passo de desfazer inteiro: a
   /// foto anterior continua no disco, então voltar é imediato.
