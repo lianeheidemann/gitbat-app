@@ -4,23 +4,35 @@ Do zero ao app no ar. As regras da loja foram conferidas em **agosto de
 2026** e mudam todo ano: confira os [links oficiais](#links-oficiais) antes de
 cada envio.
 
-## Visão geral
+## Situação
 
-| Etapa | Tempo | Custo |
-|---|---|---|
-| Preparar o computador e compilar | 1 a 3 horas | grátis |
-| Conta de desenvolvedor | 15 min + 1 a 3 dias de verificação | US$ 25, uma vez |
-| Ficha da loja | 2 a 4 horas | grátis |
-| **Teste fechado: 12 pessoas, 14 dias** | **no mínimo 14 dias** | grátis |
-| Revisão | 1 a 7 dias | grátis |
+✅ feita · 🟡 em parte · ⬜ falta fazer · ➖ opcional
 
-Conte com 3 a 5 semanas. O teste fechado é o que mais demora: convide as
-pessoas já.
+| | Etapa | Por quê | Tempo |
+|---|---|---|---|
+| ➖ | [1. Preparar o computador](#-etapa-1--preparar-o-computador) | o GitHub já compila o app | 1 a 3 horas |
+| ➖ | [2. Rodar o projeto](#-etapa-2--rodar-o-projeto) | só para compilar no computador | minutos |
+| ✅ | [3. Identidade do app](#-etapa-3--identidade-do-app) | nome, `applicationId` e ícone prontos | — |
+| ⬜ | [4. Chave de assinatura](#-etapa-4--chave-de-assinatura) | **próxima:** a chave ainda não existe | 15 min |
+| 🟡 | [5. Gerar o pacote](#-etapa-5--gerar-o-pacote) | APKs prontos; o AAB depende da etapa 4 | 30 min |
+| ✅ | [6. Criar a conta](#-etapa-6--criar-a-conta) | conta criada na Play Console | 1 a 3 dias |
+| 🟡 | [7. Preencher as fichas](#-etapa-7--preencher-as-fichas) | textos e imagens prontos; faltam capturas, política e formulários | 2 a 4 horas |
+| ⬜ | [8. Teste fechado](#-etapa-8--teste-fechado) | depende das etapas 5 e 7 | **no mínimo 14 dias** |
+| ⬜ | [9. Publicar](#-etapa-9--publicar) | depende da etapa 8 | 1 a 7 dias |
+| ⬜ | [10. Depois de publicar](#-etapa-10--depois-de-publicar) | começa com o app na loja | contínuo |
 
-Você vai precisar de: uma conta Google permanente, cartão internacional,
-documento de identidade, comprovante de endereço e 12 testadores.
+**Próxima: etapa 4**, criar a chave. Sem ela, o app não pode ir para a loja.
 
-## 1. Preparar o computador
+O teste fechado é o que mais demora: convide as 12 pessoas já. O único custo é
+a conta de desenvolvedor, US$ 25, pagos uma vez.
+
+Ao concluir uma etapa, troque o ícone e o motivo aqui e no título dela, neste
+guia e na [versão em inglês](../en/PUBLISHING_TO_THE_PLAY_STORE.md).
+
+## ➖ Etapa 1 — Preparar o computador
+
+> **Opcional:** o GitHub já compila o app. Só é preciso para compilar no seu
+> computador.
 
 1. Instale o **Flutter 3.47.0**, a mesma versão do CI:
    <https://docs.flutter.dev/get-started/install>
@@ -29,7 +41,10 @@ documento de identidade, comprovante de endereço e 12 testadores.
 3. Rode `flutter doctor` e resolva o que aparecer com ✗. As licenças se
    aceitam com `flutter doctor --android-licenses`.
 
-## 2. Rodar o projeto
+## ➖ Etapa 2 — Rodar o projeto
+
+> **Opcional:** depende da etapa 1 e só serve para testar mudanças no seu
+> computador.
 
 Com o celular conectado e a depuração USB ligada:
 
@@ -44,7 +59,9 @@ flutter run
 Se houver erro de NDK, instale a versão indicada em `ndkVersion`, no arquivo
 `code/android/app/build.gradle.kts`.
 
-## 3. Identidade do app
+## ✅ Etapa 3 — Identidade do app
+
+> **Feita:** o nome, o `applicationId` e o ícone estão prontos no projeto.
 
 | Item | Valor | Onde fica |
 |---|---|---|
@@ -58,7 +75,12 @@ Se houver erro de NDK, instale a versão indicada em `ndkVersion`, no arquivo
 Para mudar o ícone, edite e rode `code/tool/gerar_icones.py`
 ([detalhes](../loja/FICHA_DA_LOJA.md#imagens)).
 
-## 4. Chave de assinatura
+## ⬜ Etapa 4 — Chave de assinatura
+
+> **Falta:** a chave ainda não foi criada. É a próxima etapa.
+
+- [ ] Chave criada
+- [ ] Arquivo e senha guardados em dois lugares
 
 A chave prova que as atualizações vêm de você. Se já existe uma, mesmo com
 nome antigo como `chave-upload-videotogif.jks`, **continue usando a mesma**.
@@ -72,14 +94,17 @@ keytool -genkeypair -v \
   -alias upload
 ```
 
-O `keytool` vem com o Android Studio, em `jbr/bin/`. Para conferir a chave:
+O `keytool` vem com o Java. Se você não tem o Android Studio, basta instalar o
+[JDK](https://adoptium.net). No Windows, rode os comandos no Git Bash. Para
+conferir a chave:
 
 ```bash
 keytool -list -v -keystore ~/chave-upload-gitbat.jks
 ```
 
-Copie `code/android/key.properties.example` para
-`code/android/key.properties` e preencha:
+Para compilar pelo GitHub, siga para a [etapa 5](#-etapa-5--gerar-o-pacote). Só
+se for compilar no seu computador, copie `code/android/key.properties.example`
+para `code/android/key.properties` e preencha:
 
 ```properties
 storePassword=a-senha-que-voce-escolheu
@@ -94,28 +119,18 @@ storeFile=/caminho/completo/para/chave-upload-gitbat.jks
 Com o Play App Signing, padrão em apps novos, o Google guarda a chave final.
 Se você perder a sua chave de upload, pode pedir a troca ao suporte.
 
-## 5. Gerar o pacote
+## 🟡 Etapa 5 — Gerar o pacote
 
-A loja aceita só **AAB**, não APK. Há dois caminhos.
+> **Em parte:** o GitHub já gera os APKs. O AAB, que vai para a loja, depende da
+> etapa 4.
 
-### No seu computador
+- [x] APKs gerados pelo GitHub
+- [x] `targetSdk = 36`, exigido pela loja
+- [ ] Segredos da assinatura cadastrados no GitHub
+- [ ] AAB gerado com `versionCode` maior que o anterior
+- [ ] Versão de release testada num celular
 
-De dentro de `code/`:
-
-```bash
-flutter build appbundle --release
-```
-
-O arquivo sai em `code/build/app/outputs/bundle/release/app-release.aab`.
-Antes de enviar, teste no celular a versão de release:
-
-```bash
-flutter build apk --release
-flutter install --release
-```
-
-Se ela travar ao converter e a de depuração não, confira as regras do FFmpeg
-em `code/android/app/proguard-rules.pro`.
+A loja aceita só **AAB**, não APK. O GitHub gera os dois.
 
 ### Pelo GitHub
 
@@ -149,11 +164,33 @@ depois apague o `chave-base64.txt`.
 | `KEY_PASSWORD` | senha da chave |
 | `KEY_ALIAS` | `upload` |
 
-Sem os segredos, os APKs saem com a chave de depuração, só para teste, e o AAB
-não é gerado.
+Depois, inicie o workflow de novo. O Release passa a trazer o AAB.
+
+Sem os segredos, o AAB não é gerado, e cada Release sai com uma chave de
+depuração diferente. O APK não instala por cima do anterior: é preciso
+desinstalar antes, o que apaga os itens importados no app.
 
 > Quem pode alterar workflows no repositório consegue extrair a chave. Dê
 > acesso de escrita a poucas pessoas ou gere o AAB só no seu computador.
+
+### No seu computador (alternativa)
+
+De dentro de `code/`:
+
+```bash
+flutter build appbundle --release
+```
+
+O arquivo sai em `code/build/app/outputs/bundle/release/app-release.aab`.
+Antes de enviar, teste no celular a versão de release:
+
+```bash
+flutter build apk --release
+flutter install --release
+```
+
+Se ela travar ao converter e a de depuração não, confira as regras do FFmpeg
+em `code/android/app/proguard-rules.pro`.
 
 ### Número da versão
 
@@ -168,7 +205,9 @@ anterior.
 
 Se alternar entre os dois, confira na Play Console qual foi o último usado.
 
-## 6. Criar a conta
+## ✅ Etapa 6 — Criar a conta
+
+> **Feita:** a conta na Play Console já existe.
 
 1. Acesse <https://play.google.com/console/signup> e escolha **conta pessoal**.
 2. Pague os US$ 25.
@@ -177,7 +216,17 @@ Se alternar entre os dois, confira na Play Console qual foi o último usado.
 O Google pode mostrar dados de contato do desenvolvedor na ficha do app. Veja
 antes quais dados ficam públicos.
 
-## 7. Preencher as fichas
+## 🟡 Etapa 7 — Preencher as fichas
+
+> **Em parte:** o material do projeto está pronto. Falta o que depende de você.
+
+- [x] Textos da ficha e respostas dos formulários
+- [x] Ícone e gráfico de destaque
+- [x] Modelo da política de privacidade
+- [x] Aviso de licença do FFmpeg no app ([`LICENCAS.md`](LICENCAS.md))
+- [ ] De 2 a 8 capturas de tela
+- [ ] Política de privacidade publicada
+- [ ] Formulários respondidos na Play Console
 
 Em **Criar app**, a Console lista as tarefas obrigatórias.
 
@@ -192,7 +241,12 @@ Não marque "crianças" no público-alvo: isso ativa regras bem mais rígidas.
 O app não pede permissões sensíveis, porque usa o seletor de arquivos do
 Android. Uma galeria própria exigiria justificar o acesso a fotos e vídeos.
 
-## 8. Teste fechado
+## ⬜ Etapa 8 — Teste fechado
+
+> **Falta:** depende das etapas 5 e 7.
+
+- [ ] 12 ou mais testadores inscritos
+- [ ] 14 dias seguidos de teste
 
 Obrigatório para contas pessoais criadas depois de 13/11/2023: **12 testadores
 inscritos por 14 dias seguidos**, usando o app de verdade.
@@ -204,7 +258,12 @@ inscritos por 14 dias seguidos**, usando o app de verdade.
 
 Convide 15 pessoas ou mais, para ter folga se alguém desistir.
 
-## 9. Publicar
+## ⬜ Etapa 9 — Publicar
+
+> **Falta:** depende dos 14 dias da etapa 8.
+
+- [ ] Acesso à produção aprovado
+- [ ] Versão enviada e lançada
 
 1. Depois dos 14 dias, toque em **Solicitar acesso à produção**.
 2. Conte o que aprendeu no teste e o que mudou. Respostas genéricas são
@@ -212,7 +271,9 @@ Convide 15 pessoas ou mais, para ter folga se alguém desistir.
 3. Aprovado o acesso, vá em **Produção → Criar nova versão**, envie o AAB,
    revise e inicie o lançamento.
 
-## 10. Depois de publicar
+## ⬜ Etapa 10 — Depois de publicar
+
+> **Falta:** começa quando o app estiver na loja.
 
 - **Atualizações:** use sempre um `versionCode` maior.
 - **Travamentos:** acompanhe em *Android vitals*. Acima de 1,09% dos usuários,
@@ -220,26 +281,6 @@ Convide 15 pessoas ou mais, para ter folga se alguém desistir.
 - **`targetSdk`:** desde 31/08/2026 a loja exige API 36, que o projeto já usa.
   A exigência sobe cerca de uma vez por ano.
 - **Política de privacidade:** a URL precisa continuar no ar.
-
-## Checklist
-
-Pronto no repositório:
-
-- [x] Ícone e gráfico de destaque
-- [x] Textos da ficha e respostas dos formulários
-- [x] Modelo da política de privacidade
-- [x] Aviso de licença do FFmpeg no app ([`LICENCAS.md`](LICENCAS.md))
-- [x] `targetSdk = 36`
-
-Depende de você:
-
-- [ ] Chave criada, com cópia em dois lugares
-- [ ] AAB gerado com `versionCode` maior que o anterior
-- [ ] Versão de release testada num celular
-- [ ] De 2 a 8 capturas de tela
-- [ ] Política de privacidade publicada
-- [ ] Formulários respondidos
-- [ ] 12 ou mais testadores no teste fechado
 
 ## Links oficiais
 

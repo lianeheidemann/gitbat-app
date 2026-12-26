@@ -4,22 +4,36 @@ From zero to a live app. The store's rules were checked in **August 2026** and
 change every year: check the [official links](#official-links) before each
 submission.
 
-## Overview
+## Status
 
-| Step | Time | Cost |
-|---|---|---|
-| Set up the computer and build | 1 to 3 hours | free |
-| Developer account | 15 min + 1 to 3 days of verification | US$ 25, once |
-| Store listing | 2 to 4 hours | free |
-| **Closed test: 12 people, 14 days** | **at least 14 days** | free |
-| Review | 1 to 7 days | free |
+✅ done · 🟡 partly done · ⬜ to do · ➖ optional
 
-Expect 3 to 5 weeks. The closed test takes the longest: invite people now.
+| | Step | Why | Time |
+|---|---|---|---|
+| ➖ | [1. Set up the computer](#-step-1--set-up-the-computer) | GitHub already builds the app | 1 to 3 hours |
+| ➖ | [2. Run the project](#-step-2--run-the-project) | only to build on your computer | minutes |
+| ✅ | [3. App identity](#-step-3--app-identity) | name, `applicationId` and icon ready | — |
+| ⬜ | [4. Signing key](#-step-4--signing-key) | **next:** the key does not exist yet | 15 min |
+| 🟡 | [5. Build the package](#-step-5--build-the-package) | APKs ready; the AAB depends on step 4 | 30 min |
+| ✅ | [6. Create the account](#-step-6--create-the-account) | Play Console account created | 1 to 3 days |
+| 🟡 | [7. Fill in the forms](#-step-7--fill-in-the-forms) | texts and images ready; screenshots, policy and forms missing | 2 to 4 hours |
+| ⬜ | [8. Closed test](#-step-8--closed-test) | depends on steps 5 and 7 | **at least 14 days** |
+| ⬜ | [9. Publish](#-step-9--publish) | depends on step 8 | 1 to 7 days |
+| ⬜ | [10. After publishing](#-step-10--after-publishing) | starts with the app in the store | ongoing |
 
-You will need: a permanent Google account, an international card, an ID
-document, proof of address and 12 testers.
+**Next: step 4**, creating the key. Without it, the app can't go to the store.
 
-## 1. Set up the computer
+The closed test takes the longest: invite the 12 people now. The only cost is
+the developer account, US$ 25, paid once.
+
+When you finish a step, change the icon and the reason here and in its heading,
+in this guide and in the
+[Portuguese version](../pt-Br/PUBLICAR_NA_PLAY_STORE.md).
+
+## ➖ Step 1 — Set up the computer
+
+> **Optional:** GitHub already builds the app. Only needed to build on your
+> computer.
 
 1. Install **Flutter 3.47.0**, the same version as CI:
    <https://docs.flutter.dev/get-started/install>
@@ -28,7 +42,10 @@ document, proof of address and 12 testers.
 3. Run `flutter doctor` and fix anything marked ✗. Accept the licenses with
    `flutter doctor --android-licenses`.
 
-## 2. Run the project
+## ➖ Step 2 — Run the project
+
+> **Optional:** depends on step 1 and only helps to test changes on your
+> computer.
 
 With the phone connected and USB debugging on:
 
@@ -43,7 +60,9 @@ flutter run
 If there is an NDK error, install the version set as `ndkVersion` in
 `code/android/app/build.gradle.kts`.
 
-## 3. App identity
+## ✅ Step 3 — App identity
+
+> **Done:** the name, `applicationId` and icon are ready in the project.
 
 | Item | Value | Where it lives |
 |---|---|---|
@@ -57,7 +76,12 @@ If there is an NDK error, install the version set as `ndkVersion` in
 To change the icon, edit and run `code/tool/gerar_icones.py`
 ([details](STORE_LISTING.md#images)).
 
-## 4. Signing key
+## ⬜ Step 4 — Signing key
+
+> **To do:** the key has not been created yet. This is the next step.
+
+- [ ] Key created
+- [ ] File and password kept in two places
 
 The key proves that updates come from you. If you already have one, even with
 an old name such as `chave-upload-videotogif.jks`, **keep using it**.
@@ -72,14 +96,17 @@ keytool -genkeypair -v \
   -alias upload
 ```
 
-`keytool` ships with Android Studio, in `jbr/bin/`. To check the key:
+`keytool` comes with Java. If you don't have Android Studio, just install the
+[JDK](https://adoptium.net). On Windows, run the commands in Git Bash. To check
+the key:
 
 ```bash
 keytool -list -v -keystore ~/chave-upload-gitbat.jks
 ```
 
-Copy `code/android/key.properties.example` to
-`code/android/key.properties` and fill it in:
+To build on GitHub, go on to [step 5](#-step-5--build-the-package). Only if you
+will build on your computer, copy `code/android/key.properties.example`
+to `code/android/key.properties` and fill it in:
 
 ```properties
 storePassword=the-password-you-chose
@@ -94,28 +121,18 @@ storeFile=/full/path/to/chave-upload-gitbat.jks
 With Play App Signing, the default for new apps, Google keeps the final key. If
 you lose your upload key, you can ask support to replace it.
 
-## 5. Build the package
+## 🟡 Step 5 — Build the package
 
-The store only accepts **AAB**, not APK. There are two ways.
+> **Partly done:** GitHub already builds the APKs. The AAB, which goes to the
+> store, depends on step 4.
 
-### On your computer
+- [x] APKs built by GitHub
+- [x] `targetSdk = 36`, required by the store
+- [ ] Signing secrets added on GitHub
+- [ ] AAB built with a higher `versionCode` than the last one
+- [ ] Release version tested on a phone
 
-From inside `code/`:
-
-```bash
-flutter build appbundle --release
-```
-
-The file ends up in `code/build/app/outputs/bundle/release/app-release.aab`.
-Before submitting, test the release version on a phone:
-
-```bash
-flutter build apk --release
-flutter install --release
-```
-
-If it crashes while converting and the debug version doesn't, check the FFmpeg
-rules in `code/android/app/proguard-rules.pro`.
+The store only accepts **AAB**, not APK. GitHub builds both.
 
 ### On GitHub
 
@@ -149,11 +166,33 @@ then delete `chave-base64.txt`.
 | `KEY_PASSWORD` | key password |
 | `KEY_ALIAS` | `upload` |
 
-Without the secrets, the APKs are signed with the debug key, for testing only,
-and no AAB is generated.
+Then start the workflow again. The Release will now include the AAB.
+
+Without the secrets, no AAB is generated, and each Release is signed with a
+different debug key. The APK won't install over the previous one: it has to be
+uninstalled first, which deletes the items imported into the app.
 
 > Anyone who can change workflows in the repository can extract the key. Give
 > write access to few people, or build the AAB only on your computer.
+
+### On your computer (alternative)
+
+From inside `code/`:
+
+```bash
+flutter build appbundle --release
+```
+
+The file ends up in `code/build/app/outputs/bundle/release/app-release.aab`.
+Before submitting, test the release version on a phone:
+
+```bash
+flutter build apk --release
+flutter install --release
+```
+
+If it crashes while converting and the debug version doesn't, check the FFmpeg
+rules in `code/android/app/proguard-rules.pro`.
 
 ### Version number
 
@@ -168,7 +207,9 @@ previous one.
 
 If you switch between the two, check the last one used in the Play Console.
 
-## 6. Create the account
+## ✅ Step 6 — Create the account
+
+> **Done:** the Play Console account already exists.
 
 1. Go to <https://play.google.com/console/signup> and choose a **personal
    account**.
@@ -178,7 +219,18 @@ If you switch between the two, check the last one used in the Play Console.
 Google may show the developer's contact details on the app's page. Check first
 which details become public.
 
-## 7. Fill in the forms
+## 🟡 Step 7 — Fill in the forms
+
+> **Partly done:** the project's material is ready. What depends on you is
+> missing.
+
+- [x] Listing texts and form answers
+- [x] Icon and feature graphic
+- [x] Privacy policy template
+- [x] FFmpeg license notice in the app ([`LICENSES.md`](LICENSES.md))
+- [ ] 2 to 8 screenshots
+- [ ] Privacy policy published
+- [ ] Forms answered in the Play Console
 
 Under **Create app**, the Console lists the required tasks.
 
@@ -194,7 +246,12 @@ The app asks for no sensitive permissions, because it uses Android's file
 picker. A built-in gallery would require justifying access to photos and
 videos.
 
-## 8. Closed test
+## ⬜ Step 8 — Closed test
+
+> **To do:** depends on steps 5 and 7.
+
+- [ ] 12 or more testers enrolled
+- [ ] 14 days of testing in a row
 
 Required for personal accounts created after 13 November 2023: **12 testers
 enrolled for 14 days in a row**, really using the app.
@@ -207,7 +264,12 @@ enrolled for 14 days in a row**, really using the app.
 
 Invite 15 people or more, to have some slack if anyone drops out.
 
-## 9. Publish
+## ⬜ Step 9 — Publish
+
+> **To do:** depends on the 14 days of step 8.
+
+- [ ] Production access approved
+- [ ] Version uploaded and released
 
 1. After the 14 days, tap **Apply for production access**.
 2. Say what you learned in the test and what changed. Generic answers are
@@ -215,7 +277,9 @@ Invite 15 people or more, to have some slack if anyone drops out.
 3. Once approved, go to **Production → Create new release**, upload the AAB,
    review and start the rollout.
 
-## 10. After publishing
+## ⬜ Step 10 — After publishing
+
+> **To do:** starts when the app is in the store.
 
 - **Updates:** always use a higher `versionCode`.
 - **Crashes:** watch *Android vitals*. Above 1.09% of users, the app loses
@@ -223,26 +287,6 @@ Invite 15 people or more, to have some slack if anyone drops out.
 - **`targetSdk`:** since 31 August 2026 the store requires API 36, which the
   project already uses. The requirement rises about once a year.
 - **Privacy policy:** the URL must stay online.
-
-## Checklist
-
-Ready in the repository:
-
-- [x] Icon and feature graphic
-- [x] Listing texts and form answers
-- [x] Privacy policy template
-- [x] FFmpeg license notice in the app ([`LICENSES.md`](LICENSES.md))
-- [x] `targetSdk = 36`
-
-Up to you:
-
-- [ ] Key created, with copies in two places
-- [ ] AAB built with a higher `versionCode` than the last one
-- [ ] Release version tested on a phone
-- [ ] 2 to 8 screenshots
-- [ ] Privacy policy published
-- [ ] Forms answered
-- [ ] 12 or more testers in the closed test
 
 ## Official links
 
