@@ -18,6 +18,14 @@ directly on Android — animated, transparent, high-resolution and offline.**
 
 
 
+<br>
+<p align="center">
+  <a href="https://github.com/lianeheidemann/gitbat-app/releases/latest">
+    <img width="20%" src="assets/icon/icon-download-v1.svg" alt="Download do GitBat">
+  </a>
+</p>
+
+
 <img src="assets/linha-morceguinho.svg"/>
 
 <picture>
@@ -27,12 +35,7 @@ directly on Android — animated, transparent, high-resolution and offline.**
 </picture><br><br>
 
 
-<br>
-<p align="center">
-  <a href="https://github.com/lianeheidemann/gitbat-app/releases/latest">
-    <img width="20%" src="assets/icon/icon-download-v1.svg" alt="Download do GitBat">
-  </a>
-</p>
+
 
 
 
