@@ -4,6 +4,15 @@ Do zero ao app no ar. As regras da loja foram conferidas em **agosto de
 2026** e mudam todo ano: confira os [links oficiais](#links-oficiais) antes de
 cada envio.
 
+## Status das etapas
+
+- ✅ Concluída
+- 🟡 Parcialmente concluída
+- ⬜ Pendente
+- ⚪ A confirmar
+
+Os indicadores refletem o que está documentado ou confirmado até o momento. A conta de desenvolvedor foi iniciada, mas a verificação precisa ser confirmada; a geração de APKs não comprova a geração de um AAB assinado.
+
 ## Visão geral
 
 | Etapa | Tempo | Custo |
@@ -20,7 +29,7 @@ pessoas já.
 Você vai precisar de: uma conta Google permanente, cartão internacional,
 documento de identidade, comprovante de endereço e 12 testadores.
 
-## 1. Preparar o computador
+## 1. ⚪ Preparar o computador
 
 1. Instale o **Flutter 3.47.0**, a mesma versão do CI:
    <https://docs.flutter.dev/get-started/install>
@@ -29,7 +38,7 @@ documento de identidade, comprovante de endereço e 12 testadores.
 3. Rode `flutter doctor` e resolva o que aparecer com ✗. As licenças se
    aceitam com `flutter doctor --android-licenses`.
 
-## 2. Rodar o projeto
+## 2. ⚪ Rodar o projeto
 
 Com o celular conectado e a depuração USB ligada:
 
@@ -44,7 +53,7 @@ flutter run
 Se houver erro de NDK, instale a versão indicada em `ndkVersion`, no arquivo
 `code/android/app/build.gradle.kts`.
 
-## 3. Identidade do app
+## 3. ✅ Identidade do app
 
 | Item | Valor | Onde fica |
 |---|---|---|
@@ -58,7 +67,7 @@ Se houver erro de NDK, instale a versão indicada em `ndkVersion`, no arquivo
 Para mudar o ícone, edite e rode `code/tool/gerar_icones.py`
 ([detalhes](../loja/FICHA_DA_LOJA.md#imagens)).
 
-## 4. Chave de assinatura
+## 4. ⚪ Chave de assinatura
 
 A chave prova que as atualizações vêm de você. Se já existe uma, mesmo com
 nome antigo como `chave-upload-videotogif.jks`, **continue usando a mesma**.
@@ -94,7 +103,7 @@ storeFile=/caminho/completo/para/chave-upload-gitbat.jks
 Com o Play App Signing, padrão em apps novos, o Google guarda a chave final.
 Se você perder a sua chave de upload, pode pedir a troca ao suporte.
 
-## 5. Gerar o pacote
+## 5. 🟡 Gerar o pacote
 
 A loja aceita só **AAB**, não APK. Há dois caminhos.
 
@@ -168,7 +177,7 @@ anterior.
 
 Se alternar entre os dois, confira na Play Console qual foi o último usado.
 
-## 6. Criar a conta
+## 6. 🟡 Criar a conta
 
 1. Acesse <https://play.google.com/console/signup> e escolha **conta pessoal**.
 2. Pague os US$ 25.
@@ -177,7 +186,7 @@ Se alternar entre os dois, confira na Play Console qual foi o último usado.
 O Google pode mostrar dados de contato do desenvolvedor na ficha do app. Veja
 antes quais dados ficam públicos.
 
-## 7. Preencher as fichas
+## 7. 🟡 Preencher as fichas
 
 Em **Criar app**, a Console lista as tarefas obrigatórias.
 
@@ -192,7 +201,7 @@ Não marque "crianças" no público-alvo: isso ativa regras bem mais rígidas.
 O app não pede permissões sensíveis, porque usa o seletor de arquivos do
 Android. Uma galeria própria exigiria justificar o acesso a fotos e vídeos.
 
-## 8. Teste fechado
+## 8. ⬜ Teste fechado
 
 Obrigatório para contas pessoais criadas depois de 13/11/2023: **12 testadores
 inscritos por 14 dias seguidos**, usando o app de verdade.
@@ -204,7 +213,7 @@ inscritos por 14 dias seguidos**, usando o app de verdade.
 
 Convide 15 pessoas ou mais, para ter folga se alguém desistir.
 
-## 9. Publicar
+## 9. ⬜ Publicar
 
 1. Depois dos 14 dias, toque em **Solicitar acesso à produção**.
 2. Conte o que aprendeu no teste e o que mudou. Respostas genéricas são
@@ -212,7 +221,7 @@ Convide 15 pessoas ou mais, para ter folga se alguém desistir.
 3. Aprovado o acesso, vá em **Produção → Criar nova versão**, envie o AAB,
    revise e inicie o lançamento.
 
-## 10. Depois de publicar
+## 10. ⬜ Depois de publicar
 
 - **Atualizações:** use sempre um `versionCode` maior.
 - **Travamentos:** acompanhe em *Android vitals*. Acima de 1,09% dos usuários,
