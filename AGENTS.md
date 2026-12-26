@@ -10,7 +10,7 @@ Só use outra branch, inclusive a `main`, se isso for pedido.
 
 - `code/`: o projeto Flutter inteiro. Rode os comandos `flutter` e `dart`
   de dentro dela.
-- `docs/` e `loja/`: documentação e material da Play Store.
+- `docs/`: documentação e, em `docs/loja/`, o material da Play Store.
 - `.github/workflows/`: CI e publicação (o GitHub exige que fique na raiz).
 
 ## Antes de mudar o código

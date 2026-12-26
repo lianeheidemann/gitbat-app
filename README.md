@@ -221,8 +221,8 @@ code/             # the whole Flutter project: run `flutter` and `dart` here
   recursos/         # stable copies of brand art used inside the app
   assets/           # backgrounds, fonts, frames, stickers; plus icon/,
                     # readme/ and interface-v2/ (brand art, not in the APK)
-docs/             # en and pt-Br documentation
-loja/             # Play Store listing text and images
+docs/             # en and pt-Br documentation; loja/ has the Play Store
+                  # listing text and images
 ```
 
 The layout is **feature-first**: code owned by one tool stays in

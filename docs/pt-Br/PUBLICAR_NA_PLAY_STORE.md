@@ -126,7 +126,7 @@ python3 code/tool/gerar_icones.py
 ```
 
 O script regera o ícone em todas as densidades **e** as duas imagens da ficha
-da loja (`loja/icone_512.png` e `loja/grafico_destaque_1024x500.png`), o que
+da loja (`docs/loja/icone_512.png` e `docs/loja/grafico_destaque_1024x500.png`), o que
 mantém tudo coerente.
 
 ---
@@ -333,17 +333,17 @@ tarefas obrigatórias. Vale a pena preencher tudo antes de subir o AAB.
 ### 7.1 Ficha da loja (o que o usuário vê)
 
 Os textos já estão escritos, dentro dos limites de caracteres e prontos para
-copiar e colar: **[`loja/FICHA_DA_LOJA.md`](../../loja/FICHA_DA_LOJA.md)**.
+copiar e colar: **[`docs/loja/FICHA_DA_LOJA.md`](../loja/FICHA_DA_LOJA.md)**.
 
 As duas imagens obrigatórias também já estão geradas:
 
 | Item | Especificação | Arquivo |
 |---|---|---|
-| Nome do app | até 30 caracteres | em `loja/FICHA_DA_LOJA.md` |
-| Descrição curta | até 80 caracteres | em `loja/FICHA_DA_LOJA.md` |
-| Descrição completa | até 4000 caracteres | em `loja/FICHA_DA_LOJA.md` |
-| Ícone | PNG 512×512, 32 bits, até 1 MB | ✅ `loja/icone_512.png` |
-| Gráfico de destaque | PNG/JPG 1024×500 | ✅ `loja/grafico_destaque_1024x500.png` |
+| Nome do app | até 30 caracteres | em `docs/loja/FICHA_DA_LOJA.md` |
+| Descrição curta | até 80 caracteres | em `docs/loja/FICHA_DA_LOJA.md` |
+| Descrição completa | até 4000 caracteres | em `docs/loja/FICHA_DA_LOJA.md` |
+| Ícone | PNG 512×512, 32 bits, até 1 MB | ✅ `docs/loja/icone_512.png` |
+| Gráfico de destaque | PNG/JPG 1024×500 | ✅ `docs/loja/grafico_destaque_1024x500.png` |
 | Capturas de tela | **mínimo 2**, até 8 · lado menor ≥ 320 px, maior ≤ 3840 px | ⬜ você precisa tirar |
 
 As capturas são a única parte que depende de você, porque exigem o app

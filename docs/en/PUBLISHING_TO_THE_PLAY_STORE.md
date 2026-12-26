@@ -134,8 +134,8 @@ python3 code/tool/gerar_icones.py
 ```
 
 The script regenerates the icon at every density **and** the two store
-listing images (`loja/icone_512.png` and
-`loja/grafico_destaque_1024x500.png`), which keeps everything consistent.
+listing images (`docs/loja/icone_512.png` and
+`docs/loja/grafico_destaque_1024x500.png`), which keeps everything consistent.
 
 ---
 
@@ -348,7 +348,7 @@ uploading the AAB.
 The copy is already written, within the character limits and ready to
 copy and paste: **[`docs/en/STORE_LISTING.md`](STORE_LISTING.md)** (the
 original Portuguese version is at
-[`loja/FICHA_DA_LOJA.md`](../../loja/FICHA_DA_LOJA.md)).
+[`docs/loja/FICHA_DA_LOJA.md`](../loja/FICHA_DA_LOJA.md)).
 
 The two required images are also already generated:
 
@@ -357,8 +357,8 @@ The two required images are also already generated:
 | App name | up to 30 characters | in `docs/en/STORE_LISTING.md` |
 | Short description | up to 80 characters | in `docs/en/STORE_LISTING.md` |
 | Full description | up to 4000 characters | in `docs/en/STORE_LISTING.md` |
-| Icon | 512×512 PNG, 32-bit, up to 1 MB | ✅ `loja/icone_512.png` |
-| Feature graphic | 1024×500 PNG/JPG | ✅ `loja/grafico_destaque_1024x500.png` |
+| Icon | 512×512 PNG, 32-bit, up to 1 MB | ✅ `docs/loja/icone_512.png` |
+| Feature graphic | 1024×500 PNG/JPG | ✅ `docs/loja/grafico_destaque_1024x500.png` |
 | Screenshots | **at least 2**, up to 8 · shorter side ≥ 320 px, longer side ≤ 3840 px | ⬜ you need to take these |
 
 Screenshots are the only part that depends on you, since they require the

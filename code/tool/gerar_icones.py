@@ -6,12 +6,12 @@ Rode a partir da raiz do repositório:
     pip install Pillow
     python3 code/tool/gerar_icones.py
 
-Produz (`loja/` na raiz; o resto dentro de `code/`):
+Produz (`docs/` na raiz; o resto dentro de `code/`):
   android/app/src/main/res/mipmap-*/ic_launcher.png   ícone legado
   android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
   android/app/src/main/res/drawable-nodpi/splash_icon.png
-  loja/icone_512.png                                  ícone da ficha da loja
-  loja/grafico_destaque_1024x500.png                  gráfico de destaque
+  docs/loja/icone_512.png                                  ícone da ficha da loja
+  docs/loja/grafico_destaque_1024x500.png                  gráfico de destaque
 
 O ícone é o morceguinho de ``assets/icon/icon-v2/morceguinho-icone-simples.png``
 (identidade visual v2). O ícone anterior, com tudo o que era gerado a partir
@@ -23,7 +23,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 RAIZ = Path(__file__).resolve().parent.parent  # code/
-LOJA = RAIZ.parent / 'loja'  # fora de code/, na raiz do repositório
+LOJA = RAIZ.parent / 'docs/loja'  # fora de code/, na documentação
 ICONE_FONTE = RAIZ / 'assets/icon/icon-v2/morceguinho-icone-simples.png'
 
 # Cores da identidade do morceguinho (as mesmas da paleta oficial em
@@ -152,7 +152,7 @@ def main():
     res = RAIZ / 'android/app/src/main/res'
 
     icone_completo(512).convert('RGB').save(LOJA / 'icone_512.png')
-    print('loja/icone_512.png')
+    print('docs/loja/icone_512.png')
 
     for densidade, px in DENSIDADES.items():
         pasta = res / f'mipmap-{densidade}'
@@ -169,7 +169,7 @@ def main():
     print('drawable-nodpi/splash_icon.png')
 
     grafico_destaque().save(LOJA / 'grafico_destaque_1024x500.png')
-    print('loja/grafico_destaque_1024x500.png')
+    print('docs/loja/grafico_destaque_1024x500.png')
 
 
 if __name__ == '__main__':

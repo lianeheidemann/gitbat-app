@@ -93,7 +93,7 @@ adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 
 adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
 
-adb exec-out screencap -p > loja/captura1.png
+adb exec-out screencap -p > docs/loja/captura1.png
 
 # devolve a barra de status ao normal
 adb shell am broadcast -a com.android.systemui.demo -e command exit
