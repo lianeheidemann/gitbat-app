@@ -1,126 +1,127 @@
-# Store listing — ready-to-paste copy
+# Store listing
 
-Everything below already respects the Play Console's character limits.
-Copy and paste it straight into the matching fields.
+Copy ready to paste into the Play Console, within the character limits.
+Portuguese version: [`../loja/FICHA_DA_LOJA.md`](../loja/FICHA_DA_LOJA.md).
 
----
-
-## App name (limit: 30 characters)
+## App name (up to 30 characters)
 
 ```
 GitBat
 ```
 
-## Short description (limit: 80 characters)
+## Short description (up to 80 characters)
 
 ```
-Convert videos to GIF and know the file size before you convert.
+Create GIF, WebP, SVG and animated collages on your phone, offline.
 ```
 
-## Full description (limit: 4000 characters)
+## Full description (up to 4000 characters)
 
 ```
-Turn any video into a GIF right on your phone, without sending anything to the internet.
+Create GIFs, animated WebPs, SVGs and collages right on your phone, without sending anything to the internet.
 
-KNOW THE SIZE BEFORE YOU CONVERT
-Tired of waiting for a conversion to finish only to find out the file came out too big? The app shows the predicted size while you adjust the controls. Tap "Measure" and it converts clips of under a second to calibrate the prediction against your video — from then on the number is accurate.
+VIDEO TO GIF, WEBP OR MP4
+• Trim the clip, crop the picture, rotate and mirror
+• Speed from 0.25x to 4x and 5 to 24 frames per second
+• Resolution as a percentage of the original video
+• Frames, borders, text, stickers and color adjustment
+• Predicted GIF size before converting; tap "Recalculate" to measure with your own video
 
-FITS WHERE YOU NEED IT
-The app tells you whether the GIF fits within WhatsApp's, X/Twitter's or Discord's limits. If it doesn't fit, one tap adjusts the settings automatically, trimming first whatever affects perceived quality the least.
+EDIT IMAGE
+• Crop, rotate, borders and phone or browser frames
+• Extend the area around the photo without cropping or resizing it
+• Brush, transparency and a magic eraser to remove objects
+• Color adjustment, stickers and text
 
-WHAT YOU CONTROL
-• Trim the start and end of the video
-• Choose the crop shape: 1:1, 4:5, 9:16, 16:9, 4:3, 3:2 or the original
-• Adjust the crop position
-• Speed up to 4x or slow down to 0.25x
-• Choose the resolution, from 160 px to 1080 px wide
-• Set the frame rate, from 5 to 30
-• Fine-tune the palette, color count and dithering
+EDIT SVG
+• Crop, rotate, change colors, draw and write
+• Save as SVG, with no quality loss, or as a PNG or WebP image
 
-REAL QUALITY
-Conversion uses a two-pass optimized palette: instead of the GIF format's generic colors, the app calculates the colors your video actually uses. That's the difference between a vivid GIF and a "washed out" one.
+COLLAGE
+• Ready-made grids or areas laid out your way
+• Transparent, color or image background
+• Stickers, text with your own fonts and a brush for each photo
+• With an animated GIF or WebP, the whole collage comes out animated
 
-UNDERSTAND WHAT IT'S DOING
-A help screen explains, in plain language, what each control does to the file size and in what order it's worth adjusting them.
+CONVERT FORMAT
+• From MP4, GIF or animated WebP to GIF, WebP or MP4
+• Choose how many times the animation repeats in the MP4
+
+TRANSPARENT BACKGROUND
+GIF, WebP, PNG and SVG can come out with no background, ready for any page.
+
+MAKE IT YOURS
+Light or dark theme and 33 color palettes. Undo and redo freely.
 
 REAL PRIVACY
-Everything happens on your device. The app has no internet-access permission, collects no data, and doesn't request access to your gallery: you choose the video through Android's own picker, and the app only sees that one file.
+Everything happens on your device. The app has no internet permission, collects no data and doesn't ask for access to your gallery: it only opens the files you choose.
 
 SUPPORTED FORMATS
-MP4, MOV, AVI, MKV, WEBM, 3GP and other common video formats.
+Video: MP4, MOV, AVI, MKV, WEBM and 3GP. Image: JPG, PNG, WebP, GIF and SVG.
+
+MP4 videos are created without sound.
 
 No ads. No sign-up. No charges.
 ```
 
----
-
 ## Images
 
-| File | Where to use it |
-|---|---|
-| `icone_512.png` | App icon on the store listing (512×512) |
-| `grafico_destaque_1024x500.png` | Feature graphic (1024×500) |
+| Item | Specification | Status |
+|---|---|---|
+| Icon | PNG, 512×512 | ready: `docs/loja/icone_512.png` |
+| Feature graphic | 1024×500 | ready: `docs/loja/grafico_destaque_1024x500.png` |
+| Screenshots | 2 to 8; short side ≥ 320 px, long side ≤ 3840 px | still to be taken |
 
-To regenerate both, run from the project root:
+To generate the icon and graphic again, from the repository root:
 
 ```bash
 pip install Pillow
 python3 code/tool/gerar_icones.py
 ```
 
-The same script also updates the launcher icon in
-`code/android/app/src/main/res/mipmap-*/`.
+The script also rebuilds the app icon in every density.
 
-### Screenshots (you need to generate these)
+### Screenshot list
 
-The Play Store requires **at least 2** and accepts up to 8. Shorter side
-≥ 320 px, longer side ≤ 3840 px. Suggested shot list, in this order:
+1. Home screen with the five tools
+2. Video: editor with the predicted size
+3. Edit image: photo with a phone frame
+4. Collage with a transparent background
+5. Edit SVG with the color tab open
+6. Convert format
 
-1. Home screen with the "Choose video" button
-2. Editor showing the size panel with the green "Light" badge
-3. Editor with the destination chips (WhatsApp / X / Discord)
-4. Crop-shape section with the 9:16 crop applied
-5. Help screen "What makes a GIF heavy"
-6. Result screen with the finished GIF and the predicted-vs-real comparison
-
-With the app running on a connected phone:
+With the phone connected over USB:
 
 ```bash
-# clears the status bar so the screenshot looks presentable
+# clean up the status bar
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1000
 adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
-adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
 
-adb exec-out screencap -p > docs/loja/captura1.png
+adb exec-out screencap -p > screenshot1.png
 
-# restores the status bar to normal
+# restore the bar
 adb shell am broadcast -a com.android.systemui.demo -e command exit
 ```
 
----
+## Form answers
 
-## Answers for the required forms
-
-Kept here so you don't have to decide again on every submission. They hold
-for the app **as it stands in this repository** — they change if you add
-ads, analytics or any server upload.
+Valid for the app as it is in this repository. They change if it ever gets ads,
+analytics or server uploads.
 
 | Form | Answer |
 |---|---|
-| Data safety — collects or shares data? | **No** |
-| Ads | Does not contain ads |
-| App access | All functionality available with no restrictions |
-| Target audience | 13 years or older (don't check "children") |
-| Content rating | IARC questionnaire — "no" to everything; expected result: Everyone / 3+ |
-| News app | No |
-| Financial / health / government features | No |
-| Sensitive permissions | None requested |
-| Privacy policy | Public URL with the content of `docs/POLITICA_DE_PRIVACIDADE.md` (or its English translation, `docs/en/PRIVACY_POLICY.md`, if you're publishing an English listing) |
+| Data safety: collects or shares data? | No |
+| Ads | None |
+| App access | All features available, no login |
+| Target audience | 13 or older |
+| Content rating (IARC) | "No" to everything; expected result: Everyone / 3+ |
+| News, finance, health, government | No |
+| Sensitive permissions | None |
+| Privacy policy | Public URL with the text of [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) |
 
-## Categorization
+## Category
 
-- **Category:** Tools (or Photography — either fits; Tools has less
-  direct competition from photo editors)
-- **Suggested tags:** GIF, video converter, video editor, compression
+- **Category:** Tools
+- **Suggested tags:** GIF, video converter, image editor, collage

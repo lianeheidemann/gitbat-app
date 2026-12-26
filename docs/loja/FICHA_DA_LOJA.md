@@ -1,126 +1,127 @@
-# Ficha da loja — textos prontos para colar
+# Ficha da loja
 
-Todos os textos abaixo já respeitam os limites da Play Console. Copie e cole
-direto nos campos correspondentes.
+Textos prontos para colar na Play Console, dentro dos limites de caracteres.
+Versão em inglês: [`../en/STORE_LISTING.md`](../en/STORE_LISTING.md).
 
----
-
-## Nome do app (limite: 30 caracteres)
+## Nome do app (até 30 caracteres)
 
 ```
 GitBat
 ```
 
-## Descrição curta (limite: 80 caracteres)
+## Descrição curta (até 80 caracteres)
 
 ```
-Converta vídeos em GIF e saiba o peso do arquivo antes de converter.
+Crie GIF, WebP, SVG e montagens animadas no celular, sem internet.
 ```
 
-## Descrição completa (limite: 4000 caracteres)
+## Descrição completa (até 4000 caracteres)
 
 ```
-Transforme qualquer vídeo em GIF direto no seu celular, sem enviar nada para a internet.
+Crie GIFs, WebPs animados, SVGs e montagens direto no celular, sem enviar nada para a internet.
 
-SAIBA O PESO ANTES DE CONVERTER
-Cansada de esperar a conversão terminar só para descobrir que o arquivo ficou grande demais? O app mostra o peso previsto enquanto você mexe nos controles. Toque em "Medir" e ele converte trechos de menos de um segundo para calibrar a previsão com o seu vídeo — a partir daí o número fica preciso.
+VÍDEO PARA GIF, WEBP OU MP4
+• Corte o trecho e o enquadramento, gire e espelhe
+• Velocidade de 0,25x a 4x e de 5 a 24 quadros por segundo
+• Resolução em porcentagem do vídeo original
+• Molduras, bordas, texto, stickers e ajuste de cor
+• Peso previsto do GIF antes de converter; toque em "Recalcular" para medir com o seu próprio vídeo
 
-CABE ONDE VOCÊ PRECISA
-O app avisa se o GIF cabe no WhatsApp, no X/Twitter ou no Discord. Se não couber, um toque ajusta as configurações automaticamente para caber, reduzindo primeiro o que menos afeta a qualidade percebida.
+EDITAR IMAGEM
+• Recorte, giro, borda e molduras de celular e navegador
+• Aumente a área em volta da foto sem cortar nem redimensionar
+• Pincel, transparência e borracha mágica para remover objetos
+• Ajuste de cor, stickers e texto
 
-O QUE VOCÊ CONTROLA
-• Corte o começo e o fim do vídeo
-• Escolha o formato da janela: 1:1, 4:5, 9:16, 16:9, 4:3, 3:2 ou o original
-• Ajuste a posição do recorte
-• Acelere até 4x ou deixe em câmera lenta até 0,25x
-• Escolha a resolução, de 160 px a 1080 px de largura
-• Defina os quadros por segundo, de 5 a 30
-• Ajuste fino de paleta, número de cores e suavização
+EDITAR SVG
+• Recorte, gire, mude cores, desenhe e escreva
+• Salve como SVG, sem perder qualidade, ou como imagem PNG ou WebP
 
-QUALIDADE DE VERDADE
-A conversão usa paleta otimizada em duas passagens: em vez das cores genéricas do formato GIF, o app calcula as cores que o seu vídeo realmente usa. É a diferença entre um GIF vivo e um GIF "lavado".
+MONTAGEM
+• Grades prontas ou áreas do seu jeito
+• Fundo transparente, de cor ou de imagem
+• Stickers, texto com suas próprias fontes e pincel em cada foto
+• Com um GIF ou WebP animado, a montagem inteira sai animada
 
-ENTENDA O QUE ESTÁ FAZENDO
-Uma tela de ajuda explica, em português claro, o que cada controle faz com o peso do arquivo e em que ordem vale a pena mexer neles.
+CONVERTER FORMATO
+• De MP4, GIF ou WebP animado para GIF, WebP ou MP4
+• Escolha quantas vezes a animação se repete no MP4
+
+FUNDO TRANSPARENTE
+GIF, WebP, PNG e SVG podem sair sem fundo, prontos para usar em qualquer página.
+
+DO SEU JEITO
+Tema claro ou escuro e 33 paletas de cores. Desfaça e refaça à vontade.
 
 PRIVACIDADE DE VERDADE
-Tudo acontece no seu aparelho. O app não tem permissão de acesso à internet, não coleta nenhum dado e não pede acesso à sua galeria: você escolhe o vídeo pelo seletor do próprio Android, e o app enxerga apenas aquele arquivo.
+Tudo acontece no seu aparelho. O app não tem permissão de acesso à internet, não coleta dados e não pede acesso à galeria: ele abre apenas os arquivos que você escolhe.
 
 FORMATOS ACEITOS
-MP4, MOV, AVI, MKV, WEBM, 3GP e outros formatos comuns de vídeo.
+Vídeo: MP4, MOV, AVI, MKV, WEBM e 3GP. Imagem: JPG, PNG, WebP, GIF e SVG.
+
+Os vídeos MP4 são criados sem som.
 
 Sem anúncios. Sem cadastro. Sem cobrança.
 ```
 
----
-
 ## Imagens
 
-| Arquivo | Onde usar |
-|---|---|
-| `icone_512.png` | Ícone do app na ficha da loja (512×512) |
-| `grafico_destaque_1024x500.png` | Gráfico de destaque (1024×500) |
+| Item | Especificação | Situação |
+|---|---|---|
+| Ícone | PNG, 512×512 | pronto: `docs/loja/icone_512.png` |
+| Gráfico de destaque | 1024×500 | pronto: `docs/loja/grafico_destaque_1024x500.png` |
+| Capturas de tela | de 2 a 8; lado menor ≥ 320 px, maior ≤ 3840 px | falta tirar |
 
-Para regerar as duas, rode a partir da raiz do projeto:
+Para gerar de novo o ícone e o gráfico, na raiz do repositório:
 
 ```bash
 pip install Pillow
 python3 code/tool/gerar_icones.py
 ```
 
-O mesmo script também atualiza o ícone do launcher em
-`code/android/app/src/main/res/mipmap-*/`.
+O script também refaz o ícone do app em todas as densidades.
 
-### Capturas de tela (você precisa gerar)
+### Roteiro das capturas
 
-A Play Store exige **no mínimo 2** e aceita até 8. Lado menor ≥ 320 px, lado
-maior ≤ 3840 px. Sugestão de roteiro, nesta ordem:
+1. Tela inicial com as cinco ferramentas
+2. Vídeo: editor com o peso previsto
+3. Editar imagem: foto com moldura de celular
+4. Montagem com fundo transparente
+5. Editar SVG com a aba de cor aberta
+6. Converter formato
 
-1. Tela inicial com o botão "Escolher vídeo"
-2. Editor mostrando o painel de peso com o selo verde de "Leve"
-3. Editor com os chips de destino (WhatsApp / X / Discord)
-4. Seção de formato da janela com o recorte 9:16 aplicado
-5. Tela de ajuda "O que deixa um GIF pesado"
-6. Resultado com o GIF pronto e a comparação previsto × real
-
-Com o app rodando no celular conectado:
+Com o celular conectado por USB:
 
 ```bash
-# limpa a barra de status para a captura ficar apresentável
+# limpa a barra de status
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1000
 adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
-adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
 
-adb exec-out screencap -p > docs/loja/captura1.png
+adb exec-out screencap -p > captura1.png
 
-# devolve a barra de status ao normal
+# devolve a barra ao normal
 adb shell am broadcast -a com.android.systemui.demo -e command exit
 ```
 
----
+## Respostas dos formulários
 
-## Respostas dos formulários obrigatórios
-
-Guardadas aqui para você não precisar decidir de novo a cada envio. Elas valem
-para o app **como ele está neste repositório** — mudam se você adicionar
-anúncios, analytics ou qualquer envio para servidor.
+Valem para o app como está neste repositório. Mudam se ele passar a ter
+anúncios, analytics ou envio para servidor.
 
 | Formulário | Resposta |
 |---|---|
-| Segurança dos dados — coleta ou compartilha dados? | **Não** |
-| Anúncios | Não contém anúncios |
-| Acesso ao app | Todas as funções disponíveis sem restrição |
-| Público-alvo | 13 anos ou mais (não marcar "crianças") |
-| Classificação de conteúdo | Questionário IARC — "não" em tudo; resultado esperado: Livre / 3+ |
-| App de notícias | Não |
-| Recursos financeiros / saúde / governo | Não |
-| Permissões sensíveis | Nenhuma solicitada |
-| Política de privacidade | URL pública com o conteúdo de `docs/POLITICA_DE_PRIVACIDADE.md` |
+| Segurança dos dados: coleta ou compartilha dados? | Não |
+| Anúncios | Não contém |
+| Acesso ao app | Todas as funções disponíveis, sem login |
+| Público-alvo | 13 anos ou mais |
+| Classificação de conteúdo (IARC) | "Não" em tudo; resultado esperado: Livre / 3+ |
+| Notícias, finanças, saúde, governo | Não |
+| Permissões sensíveis | Nenhuma |
+| Política de privacidade | URL pública com o texto de [`../pt-Br/POLITICA_DE_PRIVACIDADE.md`](../pt-Br/POLITICA_DE_PRIVACIDADE.md) |
 
-## Categorização
+## Categoria
 
-- **Categoria:** Ferramentas (ou Fotografia — as duas cabem; Ferramentas tem
-  menos concorrência direta de editores de foto)
-- **Tags sugeridas:** GIF, conversor de vídeo, editor de vídeo, compressão
+- **Categoria:** Ferramentas
+- **Tags sugeridas:** GIF, conversor de vídeo, editor de imagem, montagem
