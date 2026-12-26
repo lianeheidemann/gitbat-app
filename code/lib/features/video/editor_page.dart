@@ -193,13 +193,19 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
   void _undo() {
     final previous = _history.undo(_settings);
     if (previous == null) return;
-    setState(() => _settings = previous);
+    setState(() {
+      _settings = previous;
+      syncCropPreset();
+    });
   }
 
   void _redo() {
     final next = _history.redo(_settings);
     if (next == null) return;
-    setState(() => _settings = next);
+    setState(() {
+      _settings = next;
+      syncCropPreset();
+    });
   }
 
   /// Move o player de prévia para o instante [seconds].
@@ -954,6 +960,7 @@ class _EditorPageState extends State<EditorPage> with CropTabHost<EditorPage> {
               crop: _settings.crop,
               onResize: resizeCropFromHandle,
               onMove: moveCropFromHandle,
+              onGestureStart: pushUndoCheckpoint,
               freeform: cropTab.isFreeform,
             ),
           ],

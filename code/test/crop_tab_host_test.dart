@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gitbat/core/models/aspect_preset.dart';
 import 'package:gitbat/core/models/crop_rect.dart';
+import 'package:gitbat/core/models/output_transform.dart';
 import 'package:gitbat/core/ui/crop/crop_controller.dart';
+import 'package:gitbat/core/ui/crop/crop_overlay.dart';
 import 'package:gitbat/core/ui/crop/crop_tab.dart';
 import 'package:gitbat/core/ui/crop/crop_tab_host.dart';
 
@@ -23,6 +25,9 @@ class _Host extends StatefulWidget {
 
 class _HostState extends State<_Host> with CropTabHost<_Host> {
   int undoSteps = 0;
+
+  @override
+  OutputTransform cropPreviewTransform = OutputTransform.identity;
 
   @override
   CropRect? crop;
@@ -141,6 +146,80 @@ void main() {
     host.centerCrop();
     expect((host.crop!.x, host.crop!.y), (75, 30));
     expect((host.crop!.width, host.crop!.height), (50, 40));
+    await tester.pump();
+  });
+
+  AspectPreset preset(double ratio) =>
+      AspectPreset.presets.firstWhere((preset) => preset.ratio == ratio);
+
+  group('Desfazer', () {
+    testWidgets('escolher a proporção é um passo; repetir, não', (
+      tester,
+    ) async {
+      final host = await pump(tester);
+      host.selectCropPreset(AspectPreset.presets.first);
+      expect(host.undoSteps, 0, reason: 'já estava em "Original"');
+      host.selectCropPreset(preset(1));
+      expect(host.undoSteps, 1);
+      host.selectCropPreset(AspectPreset.custom);
+      expect(host.undoSteps, 1, reason: 'a janela continua a mesma');
+      await tester.pump();
+    });
+
+    testWidgets('arrastar não empilha um passo por quadro', (tester) async {
+      final host = await pump(tester);
+      host.selectCropPreset(preset(1));
+      final steps = host.undoSteps;
+      for (var i = 0; i < 5; i++) {
+        host.resizeCropFromHandle(
+          CropHandle.bottomRight,
+          const Offset(-4, -4),
+          const Size(200, 100),
+        );
+        host.moveCropFromHandle(const Offset(2, 0), const Size(200, 100));
+      }
+      expect(host.crop!.width, lessThan(100));
+      expect(host.undoSteps, steps);
+      await tester.pump();
+    });
+
+    testWidgets('o chip volta junto com o recorte', (tester) async {
+      final host = await pump(tester);
+      host.selectCropPreset(preset(4 / 5));
+      final portrait = host.crop;
+      host.selectCropPreset(preset(16 / 9));
+
+      host.setCrop(portrait);
+      host.syncCropPreset();
+      expect(host.cropTab.aspect, preset(4 / 5));
+
+      host.setCrop(const CropRect(x: 0, y: 0, width: 190, height: 20));
+      host.syncCropPreset();
+      expect(host.cropTab.aspect, AspectPreset.custom);
+
+      host.setCrop(null);
+      host.syncCropPreset();
+      expect(host.cropTab.aspect, AspectPreset.presets.first);
+      await tester.pump();
+    });
+  });
+
+  testWidgets('com a prévia deitada, a proporção é a que aparece na tela', (
+    tester,
+  ) async {
+    final host = await pump(tester);
+    host.cropPreviewTransform = const OutputTransform(quarterTurns: 1);
+    host.selectCropPreset(preset(2));
+    // Deitada, uma janela 2:1 na tela é 1:2 na fonte.
+    expect(host.crop!.height, host.crop!.width * 2);
+
+    host.resizeCropFromHandle(
+      CropHandle.bottomRight,
+      const Offset(-10, -10),
+      const Size(100, 200),
+    );
+    expect(host.crop!.height, lessThan(100));
+    expect(host.crop!.height, closeTo(host.crop!.width * 2, 4));
     await tester.pump();
   });
 

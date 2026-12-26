@@ -8,12 +8,14 @@ import 'package:gitbat/core/ui/crop/crop_overlay.dart';
 void main() {
   late List<(CropHandle, Offset)> resizes;
   late List<Offset> moves;
+  late int gestures;
 
   /// A prévia dentro de uma página que rola, como nas telas de edição com
   /// uma imagem mais alta que o espaço.
   Future<void> pump(WidgetTester tester) async {
     resizes = [];
     moves = [];
+    gestures = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -35,6 +37,7 @@ void main() {
                     onResize: (handle, delta, _) =>
                         resizes.add((handle, delta)),
                     onMove: (delta, _) => moves.add(delta),
+                    onGestureStart: () => gestures++,
                   ),
                 ),
                 const SizedBox(height: 2000),
@@ -115,5 +118,25 @@ void main() {
     await tester.pump();
     expect(resizes.map((r) => r.$1).toSet(), {CropHandle.bottomRight});
     expect(scroll.position.pixels, 0);
+  });
+
+  testWidgets('o gesto inteiro avisa o começo uma vez só', (tester) async {
+    await pump(tester);
+    final center = tester.getCenter(find.byKey(CropOverlay.moveButtonKey));
+
+    final gesture = await tester.startGesture(center);
+    await gesture.up();
+    expect(gestures, 0, reason: 'segurar sem arrastar não muda nada');
+
+    await tester.timedDragFrom(
+      center,
+      const Offset(0, 50),
+      const Duration(milliseconds: 200),
+    );
+    expect(moves.length, greaterThan(3));
+    expect(gestures, 1);
+
+    await tester.dragFrom(center, const Offset(0, 20));
+    expect(gestures, 2);
   });
 }

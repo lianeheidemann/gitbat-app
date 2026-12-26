@@ -37,7 +37,17 @@ class CropTabController {
   /// "Personalizado" e um preset podem cair no mesmo retângulo (ex.: ao
   /// digitar largura/altura que batem com 1:1), e o chip marcado tem que
   /// continuar sendo o que foi tocado.
-  AspectPreset aspect = AspectPreset.presets.first;
+  AspectPreset get aspect => _aspect;
+  AspectPreset _aspect = AspectPreset.presets.first;
+  set aspect(AspectPreset value) {
+    _aspect = value;
+    _turned = false;
+  }
+
+  /// Se a proporção de [aspect] foi escolhida com a prévia deitada (giro de
+  /// 90°/270°): o recorte é medido na fonte sem giro, então lá ela vale
+  /// invertida.
+  bool _turned = false;
 
   final widthController = TextEditingController();
   final heightController = TextEditingController();
@@ -55,20 +65,58 @@ class CropTabController {
   /// Recorte sem proporção travada: o livre e "Ajustar".
   bool get isFreeform => aspect == customPreset || aspect == trimPreset;
 
-  /// Proporção travada pelo preset atual, ou `null` num recorte livre.
-  double? get lockedRatio => isFreeform ? null : aspect.ratio;
+  /// Proporção travada pelo preset atual, medida na fonte, ou `null` num
+  /// recorte livre.
+  double? get lockedRatio =>
+      isFreeform ? null : _sourceRatio(aspect, turned: _turned);
+
+  static double? _sourceRatio(AspectPreset preset, {required bool turned}) {
+    final ratio = preset.ratio;
+    return turned && ratio != null ? 1 / ratio : ratio;
+  }
 
   /// Marca [preset] e devolve o recorte que ele pede: no livre, o atual (ou
   /// 80% da fonte, centralizado); `null` em "Original"; nos outros, a maior
-  /// janela centralizada naquela proporção.
-  CropRect? select(AspectPreset preset, CropRect? current) {
+  /// janela centralizada naquela proporção. [turned] diz que a prévia está
+  /// deitada (giro de 90°/270°): 9:16 é o que a pessoa vê, não a fonte.
+  CropRect? select(
+    AspectPreset preset,
+    CropRect? current, {
+    bool turned = false,
+  }) {
     assert(preset != trimPreset, '"Ajustar" é aplicado pela tela.');
     aspect = preset;
+    _turned = turned;
     if (preset == customPreset) return current ?? rules.defaultCustomCrop();
-    final ratio = preset.ratio;
+    final ratio = _sourceRatio(preset, turned: turned);
     if (ratio == null) return null;
     return rules.forRatio(ratio);
   }
+
+  /// Marca o preset que combina com [crop], quando ele muda sem passar pelos
+  /// chips (desfazer/refazer). O marcado continua se ainda servir; senão
+  /// vale o primeiro com a mesma proporção, e sem nenhum o recorte é livre.
+  void matchTo(CropRect? crop, {bool turned = false}) {
+    if (crop == null) {
+      aspect = AspectPreset.presets.first;
+      return;
+    }
+    if (isFreeform || _hasRatio(crop, lockedRatio)) return;
+    for (final preset in AspectPreset.presets) {
+      if (_hasRatio(crop, _sourceRatio(preset, turned: turned))) {
+        aspect = preset;
+        _turned = turned;
+        return;
+      }
+    }
+    aspect = customPreset;
+  }
+
+  /// Largura e altura são inteiras (e pares no vídeo), então a proporção de
+  /// um recorte travado nunca bate exata: a folga é a desse arredondamento.
+  static bool _hasRatio(CropRect crop, double? ratio) =>
+      ratio != null &&
+      (crop.width - crop.height * ratio).abs() <= 2 * (1 + ratio);
 
   /// Um arraste de [displayDelta] numa prévia de [previewSize] (que mostra a
   /// fonte inteira, com [preview] aplicado) em pixels da fonte.
@@ -93,10 +141,6 @@ class CropTabController {
 
   /// [crop] depois de arrastar a alça [handle] por [displayDelta] na prévia,
   /// livre ou travado ao preset marcado. `null` quando nada muda.
-  ///
-  /// A proporção travada não é invertida quando [preview] deita a fonte: um
-  /// preset travado com giro de 90°/270° pode desenhar a janela fora da
-  /// proporção que aparece na tela.
   CropRect? resizeFromDisplay(
     CropRect? crop,
     CropHandle handle,

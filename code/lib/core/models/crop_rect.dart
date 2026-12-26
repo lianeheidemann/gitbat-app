@@ -17,6 +17,13 @@ class CropRect {
 
   double get aspectRatio => height == 0 ? 1 : width / height;
 
+  /// Se é a mesma janela de [other].
+  bool sameAs(CropRect other) =>
+      x == other.x &&
+      y == other.y &&
+      width == other.width &&
+      height == other.height;
+
   /// Maior recorte centralizado com a proporção [ratio] que cabe num
   /// conteúdo de [contentWidth]x[contentHeight], arredondado para dimensões
   /// pares (exigência do FFmpeg para recorte/escala de vídeo — inofensivo

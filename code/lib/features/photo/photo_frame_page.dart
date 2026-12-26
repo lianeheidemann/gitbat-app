@@ -336,6 +336,7 @@ class _PhotoFramePageState extends State<PhotoFramePage>
     setState(() {
       _frame = previous.frame;
       _photo = previous.photo;
+      syncCropPreset();
     });
   }
 
@@ -345,6 +346,7 @@ class _PhotoFramePageState extends State<PhotoFramePage>
     setState(() {
       _frame = next.frame;
       _photo = next.photo;
+      syncCropPreset();
     });
   }
 
@@ -690,6 +692,7 @@ class _PhotoFramePageState extends State<PhotoFramePage>
               crop: _frame.crop,
               onResize: resizeCropFromHandle,
               onMove: moveCropFromHandle,
+              onGestureStart: pushUndoCheckpoint,
               freeform: cropTab.isFreeform,
               onPinchStart: () {
                 final crop = _frame.crop;
@@ -870,7 +873,7 @@ class _PhotoFramePageState extends State<PhotoFramePage>
     final crop = _frame.crop;
     if (crop == null) return;
     final next = cropTab.rules.pinchTo(scale, crop: crop);
-    if (next != null) setCrop(next);
+    if (next != null) setCrop(next, pushUndo: false);
   }
 
   // ---------------------------------------------------------------------

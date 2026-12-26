@@ -169,13 +169,19 @@ class _SvgEditPageState extends State<SvgEditPage>
   void _undo() {
     final previous = _history.undo(_settings);
     if (previous == null) return;
-    setState(() => _settings = previous);
+    setState(() {
+      _settings = previous;
+      syncCropPreset();
+    });
   }
 
   void _redo() {
     final next = _history.redo(_settings);
     if (next == null) return;
-    setState(() => _settings = next);
+    setState(() {
+      _settings = next;
+      syncCropPreset();
+    });
   }
 
   void _message(String text) => showAppMessage(context, text);
@@ -529,6 +535,7 @@ class _SvgEditPageState extends State<SvgEditPage>
                     ),
               onResize: resizeCropFromHandle,
               onMove: moveCropFromHandle,
+              onGestureStart: pushUndoCheckpoint,
               freeform: cropTab.isFreeform,
             ),
           ],

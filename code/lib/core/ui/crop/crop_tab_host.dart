@@ -74,8 +74,26 @@ mixin CropTabHost<T extends StatefulWidget> on State<T> {
   /// remove o recorte ("Original") ou centraliza um recorte na proporção
   /// fixa selecionada. As telas com "Ajustar" tratam esse chip antes de
   /// chegar aqui (ver [trimCropTo]).
-  void selectCropPreset(AspectPreset preset) =>
-      setCrop(cropTab.select(preset, crop), pushUndo: false);
+  void selectCropPreset(AspectPreset preset) {
+    final before = crop;
+    final next = cropTab.select(
+      preset,
+      before,
+      turned: cropPreviewTransform.swapsAxes,
+    );
+    // Tocar em "Personalizado" só libera as alças: a janela é a mesma, e um
+    // passo de desfazer ali não desfaria nada visível.
+    final same = next == null || before == null
+        ? next == before
+        : next.sameAs(before);
+    setCrop(next, pushUndo: !same);
+  }
+
+  /// Acerta o chip marcado depois de desfazer ou refazer: sem isso, a
+  /// proporção de antes continuava travando as alças de um recorte que já
+  /// era outro.
+  void syncCropPreset() =>
+      cropTab.matchTo(crop, turned: cropPreviewTransform.swapsAxes);
 
   /// Interpreta o texto do campo de largura e aplica, se válido. Avisa
   /// quando o valor é ajustado por passar dos limites da fonte.
@@ -140,6 +158,8 @@ mixin CropTabHost<T extends StatefulWidget> on State<T> {
   }
 
   /// Arraste de uma alça na prévia, livre ou travado à proporção escolhida.
+  /// O passo de desfazer é um por gesto, dado por [pushUndoCheckpoint] no
+  /// `CropOverlay.onGestureStart`.
   void resizeCropFromHandle(
     CropHandle handle,
     Offset displayDelta,
@@ -152,7 +172,7 @@ mixin CropTabHost<T extends StatefulWidget> on State<T> {
       previewSize,
       preview: cropPreviewTransform,
     );
-    if (next != null) setCrop(next);
+    if (next != null) setCrop(next, pushUndo: false);
   }
 
   /// Arraste do botão de mover: desloca a janela inteira sem sair da fonte.
@@ -164,13 +184,12 @@ mixin CropTabHost<T extends StatefulWidget> on State<T> {
       centerSnap: cropCenterSnap,
       preview: cropPreviewTransform,
     );
-    if (next != null) setCrop(next);
+    if (next != null) setCrop(next, pushUndo: false);
   }
 
-  /// "Ajustar": encosta o recorte no que [detect] achar visível.
-  /// Se, quando a varredura
-  /// acabar, [isStale] disser que a fonte já é outra, o resultado é
-  /// descartado.
+  /// "Ajustar": encosta o recorte no que [detect] achar visível. Se, quando
+  /// a varredura acabar, [isStale] disser que a fonte já é outra, o
+  /// resultado é descartado.
   Future<void> trimCropTo(
     Future<CropRect?> Function() detect, {
     required CropTrimTexts texts,

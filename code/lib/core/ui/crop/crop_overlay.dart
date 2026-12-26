@@ -240,6 +240,7 @@ class CropOverlay extends StatefulWidget {
     required this.onResize,
     required this.onMove,
     required this.freeform,
+    this.onGestureStart,
     this.onPinchStart,
     this.onPinch,
     this.centerGuides = false,
@@ -254,6 +255,10 @@ class CropOverlay extends StatefulWidget {
   /// Se true (preset "Personalizados"), também mostra as quatro alças de
   /// borda (meio de cada lado) para redimensionar um lado por vez.
   final bool freeform;
+
+  /// Chamado uma vez por gesto, antes da primeira mudança dele — o ponto de
+  /// desfazer. Segurar e soltar sem arrastar não chama.
+  final VoidCallback? onGestureStart;
 
   /// Com os dois dados, tocar dentro da janela também a controla: um dedo
   /// arrasta (como o botão de mover) e dois dedos em pinça redimensionam —
@@ -302,6 +307,15 @@ class _CropOverlayState extends State<CropOverlay> {
   bool _moving = false;
   int _pointers = 0;
 
+  /// Se o gesto em andamento já mudou o recorte.
+  bool _changed = false;
+
+  void _beforeChange() {
+    if (_changed) return;
+    _changed = true;
+    widget.onGestureStart?.call();
+  }
+
   /// A alça segurada agora, ou `null`.
   CropHandle? _activeHandle;
 
@@ -328,9 +342,19 @@ class _CropOverlayState extends State<CropOverlay> {
         _GrabRecognizer.new,
         (recognizer) => recognizer
           ..onStart = ((_) => onGrab())
-          ..onUpdate = ((details) => onDrag(details.delta))
-          ..onEnd = ((_) => onRelease())
-          ..onCancel = onRelease,
+          ..onUpdate = ((details) {
+            if (details.delta == Offset.zero) return;
+            _beforeChange();
+            onDrag(details.delta);
+          })
+          ..onEnd = ((_) {
+            _changed = false;
+            onRelease();
+          })
+          ..onCancel = () {
+            _changed = false;
+            onRelease();
+          },
       ),
     },
     child: SizedBox(
@@ -468,12 +492,17 @@ class _CropOverlayState extends State<CropOverlay> {
                         widget.onPinchStart!();
                         return;
                       }
+                      _beforeChange();
                       widget.onPinch!(details.scale);
                     } else if (_pointers < 2) {
+                      _beforeChange();
                       onMove(details.focalPointDelta, previewSize);
                     }
                   },
-                  onScaleEnd: (_) {
+                  onScaleEnd: (details) {
+                    // Pôr ou tirar o segundo dedo encerra e recomeça a
+                    // escala: o gesto só acaba quando não sobra nenhum.
+                    if (details.pointerCount == 0) _changed = false;
                     _pointers = 0;
                     _setMoving(false);
                   },
