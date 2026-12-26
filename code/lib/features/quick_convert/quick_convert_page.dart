@@ -7,7 +7,6 @@ import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../../core/models/animation_decoration.dart';
 import '../../core/models/conversion_settings.dart';
@@ -15,6 +14,8 @@ import '../../core/models/quick_convert_format.dart';
 import '../../core/models/size_estimate.dart';
 import '../../core/models/video_info.dart';
 import '../../core/ffmpeg/ffmpeg_service.dart';
+import '../../core/ui/percent_progress_ring.dart';
+import '../../core/ui/technical_details_dialog.dart';
 import '../../core/services/animation_transparency.dart';
 import '../../core/services/output_service.dart';
 import '../../core/ui/app_bar_title.dart';
@@ -890,35 +891,8 @@ class _QuickConvertDialogState extends State<_QuickConvertDialog> {
   }
 
   List<Widget> _converting(ThemeData theme) {
-    final percent = (_progress * 100).clamp(0, 100).round();
-
     return [
-      Center(
-        child: SizedBox(
-          width: 120,
-          height: 120,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: 120,
-                height: 120,
-                child: CircularProgressIndicator(
-                  // Sem progresso ainda, roda indefinido em vez de fingir 0%.
-                  value: _progress > 0.01 ? _progress : null,
-                  strokeWidth: 8,
-                ),
-              ),
-              Text(
-                '$percent%',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      Center(child: PercentProgressRing(value: _progress)),
       const SizedBox(height: 28),
       Text(
         _cancelling
@@ -956,7 +930,7 @@ class _QuickConvertDialogState extends State<_QuickConvertDialog> {
       ),
       if (_errorLogs != null)
         TextButton(
-          onPressed: () => _showLogs(context),
+          onPressed: () => showTechnicalDetailsDialog(context, _errorLogs!),
           child: Text(tr('Ver detalhes técnicos', 'See technical details')),
         ),
       const SizedBox(height: 12),
@@ -1058,41 +1032,5 @@ class _QuickConvertDialogState extends State<_QuickConvertDialog> {
         child: Text(tr('Fechar', 'Close')),
       ),
     ];
-  }
-
-  void _showLogs(BuildContext context) {
-    final logs = _errorLogs!;
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(tr('Detalhes técnicos', 'Technical details')),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(
-            child: SelectableText(
-              logs,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: logs));
-              if (dialogContext.mounted) {
-                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  SnackBar(content: Text(tr('Log copiado.', 'Log copied.'))),
-                );
-              }
-            },
-            child: Text(tr('Copiar', 'Copy')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(tr('Fechar', 'Close')),
-          ),
-        ],
-      ),
-    );
   }
 }

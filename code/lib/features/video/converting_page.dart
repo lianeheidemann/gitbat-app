@@ -1,11 +1,12 @@
 import '../../app/language_controller.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../../core/models/conversion_settings.dart';
 import '../../core/models/size_estimate.dart';
 import '../../core/models/video_info.dart';
 import '../../core/ffmpeg/ffmpeg_service.dart';
+import '../../core/ui/percent_progress_ring.dart';
+import '../../core/ui/technical_details_dialog.dart';
 import 'result_page.dart';
 
 /// Tela exibida durante a conversão: mostra a barra de progresso e navega
@@ -113,34 +114,10 @@ class _ConvertingPageState extends State<ConvertingPage> {
   /// Círculo de progresso com percentual, resumo do GIF previsto e botão
   /// de cancelar.
   Widget _progressView(ThemeData theme) {
-    final percent = (_progress * 100).clamp(0, 100).round();
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 120,
-          height: 120,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: 120,
-                height: 120,
-                child: CircularProgressIndicator(
-                  value: _progress > 0.01 ? _progress : null,
-                  strokeWidth: 8,
-                ),
-              ),
-              Text(
-                '$percent%',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
+        PercentProgressRing(value: _progress),
         const SizedBox(height: 28),
         Text(
           _cancelling
@@ -198,7 +175,7 @@ class _ConvertingPageState extends State<ConvertingPage> {
         if (_errorLogs != null) ...[
           const SizedBox(height: 12),
           TextButton(
-            onPressed: () => _showLogs(context),
+            onPressed: () => showTechnicalDetailsDialog(context, _errorLogs!),
             child: Text(tr('Ver detalhes técnicos', 'See technical details')),
           ),
         ],
@@ -208,45 +185,6 @@ class _ConvertingPageState extends State<ConvertingPage> {
           child: Text(tr('Voltar e ajustar', 'Go back and adjust')),
         ),
       ],
-    );
-  }
-
-  /// Mostra o log bruto do FFmpeg num diálogo rolável, com opção de copiar
-  /// — para o usuário poder relatar o problema com detalhes técnicos em
-  /// vez de só "não deu certo".
-  void _showLogs(BuildContext context) {
-    final logs = _errorLogs!;
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(tr('Detalhes técnicos', 'Technical details')),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(
-            child: SelectableText(
-              logs,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: logs));
-              if (dialogContext.mounted) {
-                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  SnackBar(content: Text(tr('Log copiado.', 'Log copied.'))),
-                );
-              }
-            },
-            child: Text(tr('Copiar', 'Copy')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(tr('Fechar', 'Close')),
-          ),
-        ],
-      ),
     );
   }
 }
