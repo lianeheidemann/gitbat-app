@@ -1,81 +1,68 @@
 # Privacy Policy — GitBat
 
-**Last updated:** _fill in the date you publish this_
+**Last updated:** _fill in the publication date_
 
-> **How to use this file:** replace `[YOUR NAME]` and `[YOUR EMAIL]` with
-> your own details, publish the page at a public URL (GitHub Pages or a
-> Gist is enough) and paste the address into the "Privacy Policy" field in
-> the Play Console. The field is required even for apps that collect no
-> data at all.
->
-> This text describes the app exactly as it stands in this repository. If
-> you add ads, analytics, login or any kind of server upload, **you need to
-> rewrite this policy and update the Data Safety form**.
-
----
+> **Before publishing:** replace `[YOUR NAME]` and `[YOUR EMAIL]`, delete this
+> notice, put the page at a public URL and paste the address into the Play
+> Console. If the app ever gets ads, analytics, login or server uploads,
+> rewrite this text and the Data Safety form.
 
 ## Summary
 
-The **GitBat** app does not collect, store or share any personal
-data. All processing happens on your own device.
+**GitBat** does not collect or share personal data. All processing happens on
+your device.
 
 ## Data collected
 
-**None.**
-
-The app has no internet-access permission. It doesn't send videos, images,
-device identifiers, usage data, crash reports, or any other information to
-us or to third parties.
+**None.** The app has no internet permission. It doesn't send videos, images,
+usage data, crash reports or device identifiers to anyone.
 
 ## File access
 
-To work, the app needs to read the video **you** choose. That access works
-like this:
+You choose each video, photo, GIF, WebP, SVG or font through Android's own
+picker. The app accesses **only the files you chose** and doesn't list the
+others.
 
-- the selection is made through Android's own system file picker;
-- the app is granted access **only to the file you selected**, and nothing
-  beyond it;
-- the app doesn't list, scan or access any other files on the device.
+On Android 9 or earlier, the app asks for storage permission only to save to
+the gallery.
 
-## Storage
+## What stays on the device
 
-- During conversion, temporary files are written to the app's own cache
-  folder and deleted right after. Android also clears that folder
-  automatically.
-- The final GIF is saved to the gallery (**GitBat** album) **only when you
-  tap "Save to gallery"**.
-- Uninstalling the app removes all temporary files. GIFs you've already
-  saved to the gallery remain there, since they belong to you.
+| What | Where | Until when |
+|---|---|---|
+| Results you save | in the gallery, **GitBat** album; SVG, in the folder you choose | until you delete them |
+| Temporary copies and results | in the app's cache | until Android clears the cache, you use "Clear cache" or uninstall |
+| Fonts, stickers and frames you import, and your preferences | in the app's private storage | until you remove them or uninstall |
+| Technical log of the last animated collage (steps and memory used) | in the app's private storage | until the next export or uninstall |
+
+The app only saves to the gallery or shares when you ask it to. When you share,
+the file goes to the app you choose, and that app's rules apply.
+
+If Android backup is turned on, the system may include the app's private
+storage in the backup of your Google account. The developer has no access to
+it.
 
 ## Third-party services
 
-The app doesn't use any analytics, advertising, tracking or crash-reporting
-services.
-
-The app uses the open-source **FFmpeg** library to convert videos. It runs
-entirely on-device and performs no network communication whatsoever.
+The app uses no analytics, advertising or tracking services. The open-source
+**FFmpeg** library, which does the conversions, runs only on the device.
 
 ## Children
 
-The app is not directed at children under 13 and does not collect data
-from anyone, regardless of age.
+The app is not directed at children under 13 and collects no data from anyone.
 
 ## Your rights (LGPD)
 
-Brazil's General Data Protection Law (LGPD) grants you rights such as
-access to, correction of, and deletion of your personal data. Since this
-app collects no personal data, there is no information in our custody to
-access, correct or delete.
+Brazil's General Data Protection Law grants access to, correction of and
+deletion of your personal data. Since the app collects none, we hold no data
+about you.
 
 ## Changes to this policy
 
-If the app ever starts collecting any data in the future, this policy will
-be updated before the change goes live, and the date at the top will be
-changed.
+If the app ever starts collecting data, this policy will be updated first, with
+a new date at the top.
 
 ## Contact
-
-Questions about this policy:
 
 **[YOUR NAME]**
 **[YOUR EMAIL]**
