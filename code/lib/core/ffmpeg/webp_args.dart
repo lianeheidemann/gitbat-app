@@ -117,7 +117,7 @@ List<String> webpEncodeArgs(
 /// Argumentos completos do FFmpeg para WebP animado sem moldura de imagem:
 /// cobre tanto "sem moldura nenhuma" quanto moldura procedural (opaca ou
 /// com fundo transparente). [maskPath] é a máscara de cantos arredondados
-/// preparada por [_prepareMaskFile] — só é usada quando há moldura
+/// preparada por `FfmpegService._prepareMaskFile` — só é usada quando há moldura
 /// procedural com fundo transparente; nos outros dois casos é ignorada.
 ///
 /// Público (sem `_`) só para dar acesso direto aos testes de unidade —

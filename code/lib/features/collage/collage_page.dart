@@ -79,6 +79,13 @@ enum _CollageTab {
   settings,
 }
 
+/// Tela do editor de montagem de fotos: agrupa [photos] num layout (linha,
+/// coluna ou grade), com margem/proporção/borda/cantos configuráveis (da
+/// montagem inteira e de cada foto), fundo transparente/cor/imagem, stickers
+/// e texto sobrepostos, reposicionamento/rotação/zoom por toque de cada
+/// foto, recorte de uma foto específica e opções de trocar/substituir/
+/// ajustar cor/espelhar/recentralizar cada célula. Prévia fixa em cima,
+/// abas de edição fixas no rodapé (estilo CapCut/Canva).
 class CollagePage extends StatefulWidget {
   const CollagePage({super.key, required this.photos});
 
@@ -226,12 +233,6 @@ class _CollagePageState extends State<CollagePage> {
   /// diálogo nenhum.
   final _textController = TextEditingController();
   final _textFocus = FocusNode();
-
-  /// Progresso da exportação animada, ouvido pelo pop-up
-  /// [ExportProgressDialog] — que vive numa rota própria e por isso não é
-  /// reconstruído pelo `setState` desta tela.
-
-  /// `true` entre pedir o cancelamento e a exportação de fato parar.
 
   /// Id da caixa sendo editada pelo campo; `null` = o campo está criando uma
   /// caixa nova.
@@ -1544,10 +1545,6 @@ class _CollagePageState extends State<CollagePage> {
   int _previewSampleWidth() => 480;
 
   // ---------------------------------------------------------------------
-  // Seção "Ajustar cor"
-  // ---------------------------------------------------------------------
-
-  // ---------------------------------------------------------------------
   // Seção "Stickers" / "Texto"
   // ---------------------------------------------------------------------
 
@@ -1848,10 +1845,6 @@ class _CollagePageState extends State<CollagePage> {
   }
 
   // ---------------------------------------------------------------------
-  // Menu por célula: substituir / trocar / ajustar cor / girar / espelhar
-  // ---------------------------------------------------------------------
-
-  // ---------------------------------------------------------------------
   // Ações
   // ---------------------------------------------------------------------
 
@@ -2066,9 +2059,3 @@ class _CollagePageState extends State<CollagePage> {
     }
   }
 }
-
-/// Diálogo de texto que é dono do próprio [TextEditingController]. O
-/// controller precisa viver e morrer junto com o State do diálogo: solto num
-/// método `async`, ou vazava (nunca era liberado) ou era liberado assim que
-/// `showDialog` retornava — ainda durante a animação de saída, com o campo
-/// montado e usando um controller já descartado.

@@ -214,11 +214,11 @@ class FfmpegService {
   /// um segundo passo simples por cima do resultado final (que já saiu com
   /// moldura/recorte/cor aplicados), em vez de acrescentar mais uma entrada/
   /// `overlay` dentro de cada grafo de composição (que já são vários e
-  /// complexos o bastante — ver [_framedGraph]/[_imageFramedGraph]/
-  /// [_paletteGenArgs]). Os textos não animam, então a camada é um único PNG
+  /// complexos o bastante — ver [framedGraph]/[imageFramedGraph]/
+  /// [paletteGenArgs]). Os textos não animam, então a camada é um único PNG
   /// estático (ver `text_overlay_render.dart`), sobreposto a cada quadro do
   /// arquivo de saída; para o GIF, a paleta é recalculada depois da mistura
-  /// pelo mesmo motivo de [_paletteGenArgs]/[_paletteUseArgs] — os textos
+  /// pelo mesmo motivo de [paletteGenArgs]/[paletteUseArgs] — os textos
   /// podem trazer cores que a paleta original não reservou. Sem efeito
   /// nenhum (nem um arquivo temporário criado) quando não há texto algum.
   Future<void> _applyTextOverlay({
@@ -248,7 +248,7 @@ class FfmpegService {
     // Só existe transparência de verdade a preservar com uma moldura
     // (procedural ou de imagem) que a deixou ligada — sem moldura nenhuma o
     // resultado já sai sempre opaco (mesma condição de [webpArgs]/
-    // [_paletteGenArgs]).
+    // [paletteGenArgs]).
     final transparent =
         settings.frame.transparentBackground &&
         (settings.frame.hasImageFrame ||
@@ -911,7 +911,7 @@ class FfmpegService {
   /// todos os quadros crus na memória até o `palettegen` terminar — com
   /// centenas de quadros grandes isso passava de 1 GB e o Android fechava
   /// o app. WebP: um passe só no `libwebp`, que aceita alfa de verdade (ver
-  /// [_webpEncodeArgs]).
+  /// [webpEncodeArgs]).
   ///
   /// Os argumentos são montados por [collageSequenceArgs], separado para os
   /// testes poderem conferir a linha de comando sem rodar o FFmpeg.
@@ -1006,7 +1006,7 @@ class FfmpegService {
         // resolve isso é só o -quality — o -compression_level (o "method"
         // do libwebp) não muda qualidade visual nenhuma, só troca tempo de
         // CPU por tamanho de arquivo (mesmo comentário em
-        // [_webpEncodeArgs]), por isso fica no mesmo 2 do caminho principal
+        // [webpEncodeArgs]), por isso fica no mesmo 2 do caminho principal
         // em vez de um 6 que só deixava a montagem final do contêiner WebP
         // mais lenta sem ganho nenhum.
         '-quality',

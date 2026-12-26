@@ -23,7 +23,7 @@ enum CollageCellFitMode { cover, contain }
 /// Footprint (largura/altura) de um retângulo `w`x`h` depois de rotacionado
 /// por [angle] radianos — o bounding-box axis-aligned clássico de um
 /// retângulo girado. Usado nos dois sentidos:
-///  - em [CollageCellSettings.coverSrcRect]/[paintCollageCell]/[_CellPhoto],
+///  - em [CollageCellSettings.coverSrcRect]/[paintCollageCell],
 ///    para saber de quanto a foto precisa "sobrar" (antes de girar) para
 ///    continuar cobrindo a célula inteira depois de girada — nunca deixa
 ///    canto vazio, generaliza a antiga troca de eixos em 90°/270° para

@@ -479,7 +479,7 @@ class _SvgEditPageState extends State<SvgEditPage>
   /// mostrado girado/espelhado (ver [_displayWidth]/[_displayHeight] e o
   /// `Transform`/`RotatedBox` abaixo), pra não parecer que "Girar" foi
   /// desfeito ao abrir esta aba. A janela de recorte em si continua guardada
-  /// em espaço original (ver [SvgEditSettings.crop]) — [_toDisplayCrop]
+  /// em espaço original (ver [SvgEditSettings.crop]) — [cropToDisplay]
   /// converte só pra desenhar aqui, e [resizeCropFromHandle]/
   /// [moveCropFromHandle] convertem o arrasto de volta.
   Widget _rawPreviewWithHandles() {

@@ -178,7 +178,7 @@ class CollageBackgroundPanel extends StatelessWidget {
   }
 
   void _openBackgroundColorPicker(BuildContext context) {
-    // Mesmo cuidado de [_pickBorderColor] com o histórico de desfazer.
+    // Mesmo cuidado do seletor de cor da borda com o histórico de desfazer.
     var checkpointPushed = false;
     showCollageColorPickerSheet(
       context: context,

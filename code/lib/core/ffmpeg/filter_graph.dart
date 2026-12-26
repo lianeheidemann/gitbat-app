@@ -267,7 +267,7 @@ String roundedLumaChain(double radius) {
 /// O `[frame_background]` sobre o qual o vídeo é composto.
 ///
 /// Com "Fundo transparente" ligado, basta o retângulo na cor da moldura:
-/// a máscara externa ([_prepareMaskFile]) recorta os cantos depois. Com o
+/// a máscara externa (`FfmpegService._prepareMaskFile`) recorta os cantos depois. Com o
 /// toggle desligado não há máscara nenhuma, então é aqui que a forma
 /// arredondada precisa aparecer — cor da moldura dentro dela e a cor de
 /// fundo escolhida nos cantos que sobram. Sem isso o modo opaco pintava o
@@ -312,7 +312,7 @@ List<String> frameBackgroundParts(
 /// ([ConversionSettings.imageFrameContentAreaPx]) e a arte (já
 /// rasterizada em [artInput], no tamanho exato do canvas) é composta por
 /// cima via `overlay`, usando o próprio canal alfa da arte — sem precisar
-/// de [rasterizeCornerMask]/[_prepareMaskFile], que só existem para os
+/// de [rasterizeCornerMask]/`FfmpegService._prepareMaskFile`, que só existem para os
 /// cantos arredondados da moldura procedural.
 ///
 /// Com "Fundo transparente" ligado, a transparência final vem da união
@@ -452,5 +452,5 @@ String imageFramedGraph(
 /// Rasteriza a arte da moldura de imagem selecionada
 /// ([FrameSettings.imageFrame]) num PNG de exatamente o tamanho do canvas
 /// final ([ConversionSettings.imageFrameCanvasDimensions]) — nunca um
-/// asset esticado, mesmo princípio de [_prepareMaskFile]. Devolve `null`
+/// asset esticado, mesmo princípio de `FfmpegService._prepareMaskFile`. Devolve `null`
 /// quando não há moldura de imagem selecionada.

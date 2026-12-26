@@ -44,14 +44,6 @@ extension BundledStickerFolderInfo on BundledStickerFolder {
   };
 }
 
-/// Tela do editor de montagem de fotos: agrupa [photos] num layout (linha,
-/// coluna ou grade), com margem/proporção/borda/cantos configuráveis (da
-/// montagem inteira e de cada foto), fundo transparente/cor/imagem, stickers
-/// e texto sobrepostos, reposicionamento/rotação/zoom por toque de cada
-/// foto, recorte de uma foto específica e opções de trocar/substituir/
-/// ajustar cor/espelhar/recentralizar cada célula. Prévia fixa em cima,
-/// abas de edição fixas no rodapé (estilo CapCut/Canva).
-
 /// Stickers prontos, embutidos no app (`assets/sticker/`), agrupados por
 /// pasta temática na seção "Stickers" — ver [BundledStickerFolder].
 const _stickerFolderReactions = <(String path, String label)>[
@@ -192,8 +184,8 @@ const _stickerFolderGithub = <(String path, String label)>[
 ];
 
 /// Stickers embutidos da pasta [folder] — vazio para
-/// [BundledStickerFolder.imported], que mostra os importados pelo usuário em vez
-/// disso (ver [_stickersPanelContent]).
+/// [BundledStickerFolder.imported], que mostra os importados pelo usuário em
+/// vez disso (ver `StickerLibraryPanel`).
 List<(String path, String label)> bundledStickersFor(
   BundledStickerFolder folder,
 ) {

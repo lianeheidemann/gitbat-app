@@ -4,6 +4,11 @@ import 'dialog_title.dart';
 
 /// Diálogo de uma caixa de texto só. Devolve o texto digitado pelo
 /// `Navigator.pop`, ou `null` quando a pessoa cancela.
+///
+/// É dono do próprio [TextEditingController], que precisa viver e morrer
+/// junto com o State do diálogo: solto num método `async`, ou vazava (nunca
+/// era liberado) ou era liberado assim que `showDialog` retornava — ainda
+/// durante a animação de saída, com o campo montado.
 class TextInputDialog extends StatefulWidget {
   const TextInputDialog({
     super.key,
@@ -55,6 +60,3 @@ class _TextInputDialogState extends State<TextInputDialog> {
     );
   }
 }
-
-/// Miniatura "Aa" de uma fonte, renderizada na própria [family] — mesma
-/// forma de miniatura em grade usada por [_bundledStickerThumb].
