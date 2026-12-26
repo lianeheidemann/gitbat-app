@@ -30,7 +30,7 @@ directly on Android — animated, transparent, high-resolution and offline.**
 <br>
 <p align="center">
   <a href="https://github.com/lianeheidemann/gitbat-app/releases/latest">
-    <img width="30%" src="assets/icon/icon-download-v1.svg" alt="Download do GitBat">
+    <img width="20%" src="assets/icon/icon-download-v1.svg" alt="Download do GitBat">
   </a>
 </p>
 
