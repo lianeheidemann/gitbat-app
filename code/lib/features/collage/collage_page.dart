@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'models/collage_background.dart';
@@ -40,6 +39,8 @@ import '../../core/ui/text_overlay_editor.dart';
 import 'painting/collage_painter.dart';
 import '../../core/ui/export_progress_dialog.dart';
 import 'widgets/cell_actions.dart';
+import 'widgets/collage_export_sheet.dart';
+import 'widgets/interrupted_export_dialog.dart';
 import '../../core/ui/font_picker_sheet.dart';
 import 'widgets/panels/collage_panel_actions.dart';
 import 'widgets/swap_bar.dart';
@@ -1854,170 +1855,27 @@ class _CollagePageState extends State<CollagePage> {
   // Ações
   // ---------------------------------------------------------------------
 
-  /// Formato, regra de duração e tamanho escolhidos na última exportação —
-  /// a folha de opções reabre já marcada no que a pessoa usou da última vez.
-  CollageExportFormat _exportFormat = CollageExportFormat.gif;
-  CollageDurationRule _durationRule = CollageDurationRule.longest;
-  CollageExportSize _exportSize = CollageExportSize.standard;
+  /// A escolha da última exportação — a folha de opções reabre já marcada no
+  /// que a pessoa usou da última vez.
+  CollageExportChoice _exportChoice = (
+    format: CollageExportFormat.gif,
+    rule: CollageDurationRule.longest,
+    size: CollageExportSize.standard,
+  );
 
-  /// Pergunta o formato (quando há foto animada na montagem) e o tamanho da
-  /// exportação. Devolve `null` quando a pessoa fecha a folha sem escolher.
-  ///
-  /// [_exportFormat]/[_durationRule]/[_exportSize] só guardam a última
-  /// escolha para a folha já abrir marcada nela; a seleção feita durante
-  /// esta chamada vive em variáveis locais (`selectedFormat`/`selectedRule`/
-  /// `selectedSize`) para não vazar para outra folha que porventura esteja
-  /// aberta ao mesmo tempo.
+  /// Pergunta como exportar e guarda a escolha. Devolve o formato, ou `null`
+  /// quando a pessoa fecha a folha sem escolher.
   Future<CollageExportFormat?> _askExportFormat() async {
     final info = await _export.inspectAnimationCached(_settings);
     if (!mounted) return null;
-
-    var selectedFormat = info.hasAnimation
-        ? _exportFormat
-        : CollageExportFormat.png;
-    var selectedRule = _durationRule;
-    var selectedSize = _exportSize;
-
-    final result = await showModalBottomSheet<CollageExportFormat>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, sheetSetState) {
-          final theme = Theme.of(sheetContext);
-          return SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tr('Exportar', 'Export'),
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    if (info.hasAnimation) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        info.animatedCount == 1
-                            ? tr(
-                                'Uma das fotos é animada — a montagem pode sair animada também.',
-                                'One of the photos is animated — the collage can be animated too.',
-                              )
-                            : tr(
-                                '${info.animatedCount} fotos são animadas — a montagem pode sair animada também.',
-                                '${info.animatedCount} photos are animated — the collage can be animated too.',
-                              ),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      RadioGroup<CollageExportFormat>(
-                        groupValue: selectedFormat,
-                        onChanged: (value) {
-                          if (value == null) return;
-                          sheetSetState(() => selectedFormat = value);
-                        },
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final format in CollageExportFormat.values)
-                              RadioListTile<CollageExportFormat>(
-                                contentPadding: EdgeInsets.zero,
-                                value: format,
-                                title: Text(format.label),
-                                subtitle: Text(format.subtitle),
-                              ),
-                          ],
-                        ),
-                      ),
-                      // Com duas ou mais animações a escolha aparece
-                      // sempre, mesmo quando elas têm a mesma duração.
-                      if (selectedFormat.isAnimated &&
-                          info.animatedCount > 1) ...[
-                        const Divider(height: 24),
-                        Text(
-                          tr('Duração', 'Duration'),
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        RadioGroup<CollageDurationRule>(
-                          groupValue: selectedRule,
-                          onChanged: (value) {
-                            if (value == null) return;
-                            sheetSetState(() => selectedRule = value);
-                          },
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (final rule in CollageDurationRule.values)
-                                RadioListTile<CollageDurationRule>(
-                                  contentPadding: EdgeInsets.zero,
-                                  value: rule,
-                                  title: Text(
-                                    '${rule.label} '
-                                    '(${_formatSeconds(info.durationFor(rule))})',
-                                  ),
-                                  subtitle: Text(rule.subtitle),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      const Divider(height: 24),
-                    ] else
-                      const SizedBox(height: 12),
-                    Text(
-                      tr('Tamanho', 'Size'),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final size in CollageExportSize.values)
-                          ChoiceChip(
-                            label: Text(size.label),
-                            selected: selectedSize == size,
-                            onSelected: (_) =>
-                                sheetSetState(() => selectedSize = size),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: () =>
-                          Navigator.of(sheetContext).pop(selectedFormat),
-                      child: Text(tr('Continuar', 'Continue')),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
+    final choice = await showCollageExportSheet(
+      context,
+      info: info,
+      initial: _exportChoice,
     );
-
-    if (result != null && mounted) {
-      setState(() {
-        _exportFormat = selectedFormat;
-        _durationRule = selectedRule;
-        _exportSize = selectedSize;
-      });
-    }
-    return result;
+    if (choice != null && mounted) setState(() => _exportChoice = choice);
+    return choice?.format;
   }
-
-  String _formatSeconds(Duration duration) =>
-      '${(duration.inMilliseconds / 1000).toStringAsFixed(1)} s';
 
   /// Abre o pop-up de progresso e roda a exportação. Devolve o arquivo, ou
   /// `null` quando o usuário cancelou — o pop-up sai da tela em qualquer um
@@ -2030,14 +1888,14 @@ class _CollagePageState extends State<CollagePage> {
     _export.begin();
     final (width, height) = CollageExportRunner.pixelSize(
       _settings,
-      _exportSize,
+      _exportChoice.size,
       format,
     );
     final diagnostics = await ExportDiagnostics.open();
     diagnostics?.start(
       tr(
-        '${format.label} $width×$height, ${_settings.cells.length} áreas, ${_exportSize.label}',
-        '${format.label} $width×$height, ${_settings.cells.length} areas, ${_exportSize.label}',
+        '${format.label} $width×$height, ${_settings.cells.length} áreas, ${_exportChoice.size.label}',
+        '${format.label} $width×$height, ${_settings.cells.length} areas, ${_exportChoice.size.label}',
       ),
     );
     if (!mounted) return null;
@@ -2110,57 +1968,13 @@ class _CollagePageState extends State<CollagePage> {
   }
 
   /// Se a exportação anterior ficou pela metade (o app foi fechado no meio),
-  /// mostra onde ela parou — para dar para mandar ao suporte.
+  /// mostra onde ela parou.
   Future<void> _showInterruptedExportReport() async {
     final diagnostics = await ExportDiagnostics.open();
     final report = await diagnostics?.interruptedReport();
     if (report == null || !mounted) return;
     diagnostics!.markSeen();
-    final text = report.join('\n');
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        key: const ValueKey('interruptedExportDialog'),
-        title: DialogTitle(
-          tr(
-            'A última exportação foi interrompida',
-            'The last export was interrupted',
-          ),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tr(
-                  'O app fechou enquanto salvava a montagem. Se acontecer de novo, toque em "Copiar" e mande este texto para o suporte.',
-                  'The app closed while saving the collage. If it happens again, tap "Copy" and send this text to support.',
-                ),
-              ),
-              const SizedBox(height: 12),
-              SelectableText(
-                text,
-                style: Theme.of(
-                  dialogContext,
-                ).textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton.icon(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: text));
-              Navigator.of(dialogContext).pop();
-              _message(tr('Relatório copiado.', 'Report copied.'));
-            },
-            icon: const Icon(Icons.copy_rounded, size: 18),
-            label: Text(tr('Copiar', 'Copy')),
-          ),
-        ],
-      ),
-    );
+    await showInterruptedExportDialog(context, report.join('\n'));
   }
 
   void _reportExportProgress(double value) {
@@ -2180,8 +1994,8 @@ class _CollagePageState extends State<CollagePage> {
   }) => _export.build(
     settings: _settings,
     format: format,
-    size: _exportSize,
-    rule: _durationRule,
+    size: _exportChoice.size,
+    rule: _exportChoice.rule,
     reportProgress: _reportExportProgress,
     diagnostics: diagnostics,
     betweenFrames: betweenFrames,

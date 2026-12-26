@@ -58,3 +58,10 @@ enum CollageDurationRule {
   final String subtitlePt;
   String get subtitle => trKey(subtitlePt);
 }
+
+/// O que a pessoa escolheu na folha "Exportar" da montagem.
+typedef CollageExportChoice = ({
+  CollageExportFormat format,
+  CollageDurationRule rule,
+  CollageExportSize size,
+});
