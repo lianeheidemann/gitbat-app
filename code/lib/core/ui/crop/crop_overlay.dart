@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/crop_rect.dart';
@@ -23,8 +24,7 @@ int _evenFloor(int value) {
   return value.isEven ? value : value - 1;
 }
 
-/// Menor janela (em pixels da fonte) que as alças deixam o recorte ter: 5x
-/// menor que os 32 de antes, para dar para recortar bem pequeno.
+/// Menor janela (em pixels da fonte) que as alças deixam o recorte ter.
 const double kMinCropHandle = 6.4;
 
 /// Redimensiona o recorte movendo só o canto/lado arrastado, sem travar a
@@ -32,9 +32,8 @@ const double kMinCropHandle = 6.4;
 /// recorte de foto da montagem, que é sempre travado).
 ///
 /// [minSize] é [kMinCropHandle] por padrão (o suficiente pra não sumir numa
-/// tela de vídeo/foto, que nunca é menor que isso) — o editor de SVG passa um valor
-/// menor, calculado a partir do tamanho do próprio SVG, porque um ícone de
-/// 24x24 nunca caberia numa janela mínima de 32.
+/// tela de vídeo/foto) — o editor de SVG passa um valor menor, calculado a
+/// partir do tamanho do próprio SVG, por causa dos ícones de 24x24.
 CropRect resizeFreeCrop(
   CropRect crop,
   CropHandle handle,
@@ -229,6 +228,10 @@ CropRect resizeLockedCrop(
 /// [freeform]), mais um botão para mover a janela inteira. Puramente visual +
 /// gestos; quem decide a nova geometria são [resizeFreeCrop]/
 /// [resizeLockedCrop], chamados pelo dono deste widget via [onResize].
+///
+/// Uma alça (ou o botão de mover) segurada fica em [activeColor], um pouco
+/// maior, e a borda da janela acompanha: o dedo cobre a própria alça, então
+/// só a cor dela não bastaria para saber que ela foi pega.
 class CropOverlay extends StatefulWidget {
   const CropOverlay({
     super.key,
@@ -264,8 +267,32 @@ class CropOverlay extends StatefulWidget {
 
   static const _handleBoxSize = 34.0;
 
+  /// Cor do que está sendo segurado — longe do branco das alças, da cor do
+  /// tema no botão de mover e do rosa das guias de centro.
+  static const activeColor = Color(0xFFFFB300);
+
+  /// Chaves da marca de cada alça e do botão de mover.
+  static Key handleKey(CropHandle handle) => ValueKey(('cropHandle', handle));
+  static const moveButtonKey = ValueKey('cropMoveButton');
+
   @override
   State<CropOverlay> createState() => _CropOverlayState();
+}
+
+const _handleShadow = [
+  BoxShadow(color: Colors.black45, blurRadius: 4, offset: Offset(0, 1)),
+];
+
+/// Arraste que ganha o gesto no toque, sem esperar o dedo andar.
+class _GrabRecognizer extends PanGestureRecognizer {
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
+  }
+
+  @override
+  String get debugDescription => 'crop grab';
 }
 
 class _CropOverlayState extends State<CropOverlay> {
@@ -275,9 +302,43 @@ class _CropOverlayState extends State<CropOverlay> {
   bool _moving = false;
   int _pointers = 0;
 
+  /// A alça segurada agora, ou `null`.
+  CropHandle? _activeHandle;
+
   void _setMoving(bool value) {
     if (_moving != value) setState(() => _moving = value);
   }
+
+  void _setActiveHandle(CropHandle? value) {
+    if (_activeHandle != value) setState(() => _activeHandle = value);
+  }
+
+  /// Área de toque das alças e do botão de mover. Responde já no toque, e
+  /// não depois de o dedo andar: é o que faz a cor mudar na hora e impede a
+  /// rolagem da prévia de ficar com o gesto.
+  Widget _grabArea({
+    required VoidCallback onGrab,
+    required VoidCallback onRelease,
+    required ValueChanged<Offset> onDrag,
+    required Widget child,
+  }) => RawGestureDetector(
+    behavior: HitTestBehavior.opaque,
+    gestures: {
+      _GrabRecognizer: GestureRecognizerFactoryWithHandlers<_GrabRecognizer>(
+        _GrabRecognizer.new,
+        (recognizer) => recognizer
+          ..onStart = ((_) => onGrab())
+          ..onUpdate = ((details) => onDrag(details.delta))
+          ..onEnd = ((_) => onRelease())
+          ..onCancel = onRelease,
+      ),
+    },
+    child: SizedBox(
+      width: _handleBoxSize,
+      height: _handleBoxSize,
+      child: Center(child: child),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -319,37 +380,28 @@ class _CropOverlayState extends State<CropOverlay> {
               handle == CropHandle.right;
           final isVertical =
               handle == CropHandle.left || handle == CropHandle.right;
-          final markWidth = isEdge ? (isVertical ? 8.0 : 22.0) : 15.0;
-          final markHeight = isEdge ? (isVertical ? 22.0 : 8.0) : 15.0;
+          final active = _activeHandle == handle;
+          final grow = active ? 6.0 : 0.0;
+          final markWidth = (isEdge ? (isVertical ? 8.0 : 22.0) : 15.0) + grow;
+          final markHeight = (isEdge ? (isVertical ? 22.0 : 8.0) : 15.0) + grow;
 
           return Positioned(
             left: clampLeft(rawLeft),
             top: clampTop(rawTop),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onPanUpdate: (details) =>
-                  onResize(handle, details.delta, previewSize),
-              child: SizedBox(
-                width: _handleBoxSize,
-                height: _handleBoxSize,
-                child: Center(
-                  child: Container(
-                    width: markWidth,
-                    height: markHeight,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: isEdge ? BoxShape.rectangle : BoxShape.circle,
-                      borderRadius: isEdge ? BorderRadius.circular(3) : null,
-                      border: Border.all(color: Colors.black54, width: 1.5),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Colors.black45,
-                          blurRadius: 4,
-                          offset: Offset(0, 1),
-                        ),
-                      ],
-                    ),
-                  ),
+            child: _grabArea(
+              onGrab: () => _setActiveHandle(handle),
+              onRelease: () => _setActiveHandle(null),
+              onDrag: (delta) => onResize(handle, delta, previewSize),
+              child: Container(
+                key: CropOverlay.handleKey(handle),
+                width: markWidth,
+                height: markHeight,
+                decoration: BoxDecoration(
+                  color: active ? CropOverlay.activeColor : Colors.white,
+                  shape: isEdge ? BoxShape.rectangle : BoxShape.circle,
+                  borderRadius: isEdge ? BorderRadius.circular(3) : null,
+                  border: Border.all(color: Colors.black54, width: 1.5),
+                  boxShadow: _handleShadow,
                 ),
               ),
             ),
@@ -363,30 +415,25 @@ class _CropOverlayState extends State<CropOverlay> {
         final moveButton = Positioned(
           left: moveLeft,
           top: moveTop,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onPanStart: (_) => _setMoving(true),
-            onPanEnd: (_) => _setMoving(false),
-            onPanCancel: () => _setMoving(false),
-            onPanUpdate: (details) => onMove(details.delta, previewSize),
+          child: _grabArea(
+            onGrab: () => _setMoving(true),
+            onRelease: () => _setMoving(false),
+            onDrag: (delta) => onMove(delta, previewSize),
             child: Container(
+              key: CropOverlay.moveButtonKey,
               width: _handleBoxSize,
               height: _handleBoxSize,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
+                color: _moving
+                    ? CropOverlay.activeColor
+                    : Theme.of(context).colorScheme.primary,
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 1.5),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black45,
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
-                  ),
-                ],
+                boxShadow: _handleShadow,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.open_with_rounded,
-                color: Colors.white,
+                color: _moving ? Colors.black : Colors.white,
                 size: 18,
               ),
             ),
@@ -480,7 +527,12 @@ class _CropOverlayState extends State<CropOverlay> {
               child: IgnorePointer(
                 child: Container(
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white, width: 2),
+                    border: Border.all(
+                      color: _moving || _activeHandle != null
+                          ? CropOverlay.activeColor
+                          : Colors.white,
+                      width: 2,
+                    ),
                   ),
                 ),
               ),
