@@ -15,7 +15,7 @@ cada envio.
 | ✅ | [3. Identidade do app](#-etapa-3--identidade-do-app) | nome, `applicationId` e ícone prontos | — |
 | ⬜ | [4. Chave de assinatura](#-etapa-4--chave-de-assinatura) | **próxima:** a chave ainda não existe | 15 min |
 | 🟡 | [5. Gerar o pacote](#-etapa-5--gerar-o-pacote) | APKs prontos; o AAB depende da etapa 4 | 30 min |
-| ✅ | [6. Criar a conta](#-etapa-6--criar-a-conta) | conta criada na Play Console | 1 a 3 dias |
+| 🟡 | [6. Criar a conta](#-etapa-6--criar-a-conta) | conta criada; falta confirmar a verificação | 1 a 3 dias |
 | 🟡 | [7. Preencher as fichas](#-etapa-7--preencher-as-fichas) | textos e imagens prontos; faltam capturas, política e formulários | 2 a 4 horas |
 | ⬜ | [8. Teste fechado](#-etapa-8--teste-fechado) | depende das etapas 5 e 7 | **no mínimo 14 dias** |
 | ⬜ | [9. Publicar](#-etapa-9--publicar) | depende da etapa 8 | 1 a 7 dias |
@@ -205,9 +205,13 @@ anterior.
 
 Se alternar entre os dois, confira na Play Console qual foi o último usado.
 
-## ✅ Etapa 6 — Criar a conta
+## 🟡 Etapa 6 — Criar a conta
 
-> **Feita:** a conta na Play Console já existe.
+> **Em parte:** a conta já foi criada. Falta confirmar se o Google concluiu a
+> verificação.
+
+- [x] Conta criada
+- [ ] Verificação de identidade concluída
 
 1. Acesse <https://play.google.com/console/signup> e escolha **conta pessoal**.
 2. Pague os US$ 25.

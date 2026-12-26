@@ -16,12 +16,15 @@
 directly on Android — animated, transparent, high-resolution and offline.**
 
 
+
+
 <br>
 <p align="center">
   <a href="https://github.com/lianeheidemann/gitbat-app/releases/latest">
-    <img width="120" src="assets/icon/icon-download-v1.svg" alt="Download do GitBat">
+    <img width="20%" src="assets/icon/icon-download-v1.svg" alt="Download do GitBat">
   </a>
 </p>
+
 
 <img src="assets/linha-morceguinho.svg"/>
 
@@ -30,6 +33,11 @@ directly on Android — animated, transparent, high-resolution and offline.**
   <source media="(prefers-color-scheme: light)" srcset="assets/interface-v2/gitbat-interface-claro-v3.webp">
   <img alt="Telas do GitBat" src="assets/interface-v2/gitbat-interface-claro-v3.webp">
 </picture><br><br>
+
+
+
+
+
 
 </div>
 

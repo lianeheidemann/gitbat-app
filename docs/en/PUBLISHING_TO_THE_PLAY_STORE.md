@@ -15,7 +15,7 @@ submission.
 | ✅ | [3. App identity](#-step-3--app-identity) | name, `applicationId` and icon ready | — |
 | ⬜ | [4. Signing key](#-step-4--signing-key) | **next:** the key does not exist yet | 15 min |
 | 🟡 | [5. Build the package](#-step-5--build-the-package) | APKs ready; the AAB depends on step 4 | 30 min |
-| ✅ | [6. Create the account](#-step-6--create-the-account) | Play Console account created | 1 to 3 days |
+| 🟡 | [6. Create the account](#-step-6--create-the-account) | account created; verification to be confirmed | 1 to 3 days |
 | 🟡 | [7. Fill in the forms](#-step-7--fill-in-the-forms) | texts and images ready; screenshots, policy and forms missing | 2 to 4 hours |
 | ⬜ | [8. Closed test](#-step-8--closed-test) | depends on steps 5 and 7 | **at least 14 days** |
 | ⬜ | [9. Publish](#-step-9--publish) | depends on step 8 | 1 to 7 days |
@@ -207,9 +207,13 @@ previous one.
 
 If you switch between the two, check the last one used in the Play Console.
 
-## ✅ Step 6 — Create the account
+## 🟡 Step 6 — Create the account
 
-> **Done:** the Play Console account already exists.
+> **Partly done:** the account has been created. Whether Google finished the
+> verification still has to be confirmed.
+
+- [x] Account created
+- [ ] Identity verification finished
 
 1. Go to <https://play.google.com/console/signup> and choose a **personal
    account**.
