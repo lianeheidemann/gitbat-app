@@ -24,7 +24,7 @@ dependencies:
   # código fechado. Em relação à variante "_min" usada antes, "_video"
   # acrescenta libwebp (necessário para a exportação em WebP animado) e
   # outras libs LGPL de vídeo (dav1d, libvpx, libtheora), sem adicionar
-  # nenhum componente GPL. Ver docs/LICENCAS.md antes de trocar de variante.
+  # nenhum componente GPL. Ver docs/pt-Br/LICENCAS.md antes de trocar de variante.
   ffmpeg_kit_flutter_new_video: ^2.5.2
 
   file_picker: ^12.0.0

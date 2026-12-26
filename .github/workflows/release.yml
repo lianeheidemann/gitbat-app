@@ -2,12 +2,13 @@ name: Release
 
 # Publica APKs num Release do GitHub.
 #
-# Dispara de dois jeitos:
+# Dispara de três jeitos:
 #   1. empurrando uma tag de versão:  git tag v1.0.0 && git push origin v1.0.0
-#   2. manualmente, na aba Actions -> Release -> Run workflow
+#   2. num push na main que altere code/pubspec.yaml ou este arquivo
+#   3. manualmente, na aba Actions -> Release -> Run workflow
 #
 # Assinatura: se os segredos do keystore estiverem configurados (veja
-# docs/PUBLICAR_NA_PLAY_STORE.md), os APKs saem assinados com a sua chave de
+# docs/pt-Br/PUBLICAR_NA_PLAY_STORE.md), os APKs saem assinados com a sua chave de
 # upload e o AAB da Play Store também é gerado. Sem os segredos o workflow
 # continua funcionando, mas assina com a chave de depuração — serve para
 # instalar e testar, NÃO serve para enviar à Play Store.

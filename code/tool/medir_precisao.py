@@ -16,7 +16,7 @@ teste de regressão.
 
 Rode a partir da raiz do projeto (precisa de ffmpeg e ffprobe no PATH):
 
-    python3 tool/medir_precisao.py
+    python3 code/tool/medir_precisao.py
 """
 
 import os

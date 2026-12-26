@@ -15,7 +15,7 @@
 // os perfis e prevê a conversão inteira. É o teste que teria pego o erro de
 // diluir o custo do primeiro quadro por todos os quadros.
 //
-// Como reproduzir as medições está em docs/COMO_A_ESTIMATIVA_FUNCIONA.md.
+// Como reproduzir as medições está em docs/pt-Br/COMO_A_ESTIMATIVA_FUNCIONA.md.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gitbat/core/models/conversion_settings.dart';

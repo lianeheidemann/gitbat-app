@@ -12,5 +12,5 @@ Este produto inclui software desenvolvido por terceiros:
   libwebp, usado na exportação em WebP).
 
 As obrigações da LGPL e as licenças das demais dependências estão detalhadas
-em docs/LICENCAS.md. O aviso também aparece dentro do aplicativo, em
-Sobre → Ver licenças.
+em docs/pt-Br/LICENCAS.md. O aviso também aparece dentro do aplicativo, em
+Sobre e licenças.
