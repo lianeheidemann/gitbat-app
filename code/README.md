@@ -1,5 +1,13 @@
 # Como o código funciona
 
+[![Flutter](https://img.shields.io/badge/Flutter-3.47.0-5B9CFF?logo=flutter&style=flat-square&logoColor=white&labelColor=111A2D)](https://flutter.dev)
+[![Dart](https://img.shields.io/badge/Dart-3.12%2B-20D5E8?logo=dart&style=flat-square&logoColor=white&labelColor=111A2D)](https://dart.dev)
+[![Android](https://img.shields.io/badge/Android-7.0%2B-5B9CFF?logo=android&style=flat-square&logoColor=white&labelColor=111A2D)](https://developer.android.com)
+[![Material](https://img.shields.io/badge/Material-3-20D5E8?logo=materialdesign&style=flat-square&logoColor=white&labelColor=111A2D)](https://m3.material.io)
+[![FFmpeg](https://img.shields.io/badge/FFmpeg-LGPL-5B9CFF?logo=ffmpeg&style=flat-square&logoColor=white&labelColor=111A2D)](https://ffmpeg.org)
+[![Python](https://img.shields.io/badge/Python-scripts-20D5E8?logo=python&style=flat-square&logoColor=white&labelColor=111A2D)](tool/)
+[![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-5B9CFF?logo=githubactions&style=flat-square&logoColor=white&labelColor=111A2D)](../.github/workflows/)
+
 Este é o projeto Flutter do GitBat. Tudo roda no aparelho, sem servidor e sem
 internet. Para conhecer o app em si, veja o [README principal](../README.md).
 
